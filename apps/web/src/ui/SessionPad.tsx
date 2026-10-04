@@ -64,19 +64,10 @@ export function SessionPad({
       <ul>
         {summary.boards.map((board) => (
           <li key={board.board} className="border-b border-white/7 last:border-b-0">
-            <BoardRow
-              board={board}
-              imps={imps}
-              lastCompleted={
-                summary.lastCompleted?.board === board.board ? summary.lastCompleted.replay : null
-              }
-              open={
-                onOpenBoard !== undefined && replayBoardAt(summary, board.board, view.me) !== null
-                  ? () => {
-                      onOpenBoard(board.board);
-                    }
-                  : null
-              }
+            <ReplayBoardRow
+              at={board.board}
+              {...(onOpenBoard === undefined ? {} : { onOpenBoard })}
+              summary={summary}
               view={view}
             />
           </li>
@@ -105,22 +96,35 @@ export function SessionPad({
 
 /**
  * One Replay board: its first play and its replay, ending on the board's margin — see
- * `PairedBoardRow`, which draws it the same way a mirror's pad does.
+ * `PairedBoardRow`, which draws it the same way a mirror's pad does. Drawn in the pad
+ * and, on its own, in the reveal after a deal.
  */
-function BoardRow({
-  board,
-  imps,
-  lastCompleted,
-  open,
+export function ReplayBoardRow({
+  at,
+  onOpenBoard,
+  summary,
   view,
 }: {
-  readonly board: BoardOutcome;
-  readonly imps: boolean;
-  /** Which run of this board just finished — the replay or not — or null. */
-  readonly lastCompleted: boolean | null;
-  readonly open: (() => void) | null;
+  /** Which board, from zero. */
+  readonly at: number;
+  readonly onOpenBoard?: (at: number) => void;
+  readonly summary: DuplicateSummary;
   readonly view: PlayerView;
-}): React.JSX.Element {
+}): React.JSX.Element | null {
+  const board: BoardOutcome | undefined = summary.boards[at];
+  if (board === undefined) {
+    return null;
+  }
+  const imps = summary.scoring === "imps";
+  // Which run of this board just finished — the replay or not — or null.
+  const lastCompleted =
+    summary.lastCompleted?.board === board.board ? summary.lastCompleted.replay : null;
+  const open =
+    onOpenBoard !== undefined && replayBoardAt(summary, board.board, view.me) !== null
+      ? () => {
+          onOpenBoard(board.board);
+        }
+      : null;
   const margin = board.margin === null ? null : marginTo(board, view.me);
   const line = (replay: boolean, label: string): RunSpec => {
     const played = board.played.find((one) => one.replay === replay);

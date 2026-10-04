@@ -118,6 +118,24 @@ function playUntilABoardCloses(): number {
 }
 
 describe("a Replay session's boards on the real screen", () => {
+  /**
+   * Under the two hands, the reveal draws this board's row from the pad rather than the
+   * deal's own breakdown: the board is the unit in Replay, and its two runs side by side
+   * are what is worth seeing the moment one finishes.
+   */
+  it("shows the board's row under the revealed hands, not the deal's breakdown", () => {
+    renderBoard({ format: "duplicate", seat: ME, seed: 7 });
+    playOut();
+
+    const lines = [...document.querySelectorAll("[data-run]")].map(
+      (line) => line.getAttribute("data-run") ?? "",
+    );
+    expect(lines).toEqual(["first", "replay"]);
+    expect(screen.getByText("Tap to continue")).toBeTruthy();
+    // The breakdown's own row labels, which a rubber's reveal still draws.
+    expect(screen.queryByText("Contract")).toBeNull();
+  });
+
   it("opens a board once both its runs are in, and none still to come round", () => {
     renderBoard({ format: "duplicate", seat: ME, seed: 7 });
     const waiting = playUntilABoardCloses();

@@ -20,11 +20,12 @@ import { CardFlight, centerIn, centerInFromRect } from "./CardFlight.js";
 import type { Flight } from "./CardFlight.js";
 import type { BoardReviewing } from "../game/boardReview.js";
 import { FieldPad } from "./FieldPad.js";
+import { MirrorBoardRow, latestMirrorBoard } from "./MirrorPad.js";
 import { CARD_WIDTHS, Hand, MINI_MIN_STEP, spreadStep, useRowRoom } from "./Hand.js";
 import { Scorepad } from "./Scorepad.js";
 import { DealResultHeadline } from "./ScoreRows.js";
 import { SeatLabel } from "./SeatLabel.js";
-import { SessionPad } from "./SessionPad.js";
+import { ReplayBoardRow, SessionPad } from "./SessionPad.js";
 import { TrickRing, trickRingLabel } from "./TrickRing.js";
 
 export interface PlayPhaseProps {
@@ -681,6 +682,38 @@ export function PlayPhase({
   // The same pad `DealComplete` and the "Score" overlay already build — see
   // their own copy of this branch. Computed unconditionally, since it is
   // cheap and only ever rendered once the reveal is actually showing.
+  /**
+   * **A board played twice shows its row here, not the deal's own breakdown.** In
+   * Replay and a mirror the board is the unit, and the moment its second run finishes is
+   * the moment the comparison is most worth seeing — what they made of these cards last
+   * time beside what you just did, under the two hands that did it. Everything the
+   * breakdown said is on that row (contract, result, terms, net) except how the figure
+   * divides into contract, overtricks and bonus, which the Scoring page explains.
+   *
+   * A rubber keeps the breakdown: there it is what teaches above and below the line,
+   * and no row of its pad shows that. Doop's next stage is already the board itself.
+   */
+  const latestBoard =
+    standing.kind === "duplicate" && standing.summary.lastCompleted !== null ? (
+      <div className="w-full max-w-sm text-sm">
+        <ReplayBoardRow
+          at={standing.summary.lastCompleted.board}
+          onOpenBoard={reviews.open}
+          summary={standing.summary}
+          view={view}
+        />
+      </div>
+    ) : format === "mirror" && standing.kind === "rubber" ? (
+      <div className="w-full max-w-sm text-sm">
+        <MirrorBoardRow
+          at={latestMirrorBoard(standing)}
+          onOpenBoard={reviews.open}
+          standing={standing}
+          view={view}
+        />
+      </div>
+    ) : null;
+
   const pad =
     standing.kind === "field" ? (
       <FieldPad
@@ -804,6 +837,8 @@ export function PlayPhase({
           <>
             {showingStanding ? (
               pad
+            ) : latestBoard !== null ? (
+              latestBoard
             ) : (
               <DealResultHeadline
                 bonus={dealBonus}

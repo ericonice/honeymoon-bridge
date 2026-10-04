@@ -92,6 +92,19 @@ function tap(name: string | RegExp): void {
 }
 
 describe("a mirror's boards on the real screen", () => {
+  /** The same in a mirror: the board's row under the hands, not the breakdown. */
+  it("shows the board's row under the revealed hands, not the deal's breakdown", () => {
+    renderBoard({ format: "mirror", seat: ME, seed: 7 });
+    playOut();
+
+    const lines = [...document.querySelectorAll("[data-run]")].map(
+      (line) => line.getAttribute("data-run") ?? "",
+    );
+    expect(lines).toEqual(["first", "second"]);
+    expect(screen.getByText("Tap to continue")).toBeTruthy();
+    expect(screen.queryByText("Contract")).toBeNull();
+  });
+
   it("opens no board in the first half, half time included", () => {
     renderBoard({ format: "mirror", seat: ME, seed: 7 });
     const length = playFirstHalf();

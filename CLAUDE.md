@@ -3063,6 +3063,13 @@ That was reading one deal top to bottom; on a page you flip between runs, an auc
 pushed both hands down and the cards being compared moved under your eye. The variable-length box goes
 last, where growing moves nothing.
 
+**And the reveal after a deal draws the board's row in Replay and a mirror, not the deal's breakdown.**
+The hands stay — they are the only feedback on 26 draw decisions, and on a first play the only look at
+the opponent's — but the table between them had become a restatement of the pad row except for how a
+figure divides into contract, overtricks and bonus. The row says the rest and adds the board's other
+run beside it, at the moment that comparison is freshest. A rubber keeps the breakdown, since there it
+teaches above and below the line; Doop's next stage is already the board itself.
+
 **What is being played moved from Settings to Home, and the test is not when a setting is read.** All
 of them are read once, when a match starts — the useful question is **how often the answer changes**.
 The format changes session to session; how hard it plays, which computer and the two dials beside them
