@@ -798,7 +798,10 @@ export function GameBoard({
           last trick has actually cleared away — see `useHandsSettled`. Before
           that it falls through to the ordinary blank placeholder below,
           which is already exactly right: the hand is empty either way. */}
-      {phase === "complete" ? null : (
+      {/* Withheld while a board played twice is revealed: there `PlayPhase` lays your
+          thirteen directly under theirs, so the two can be compared together, and the
+          room this held is what the pad below them scrolls in. See `revealShowsBoard`. */}
+      {phase === "complete" || (boardOnReveal && showingRevealedHands) ? null : (
         <footer className="hand-footer border-t border-white/10 pt-1">
           {footerShowsCards ? (
             <Hand

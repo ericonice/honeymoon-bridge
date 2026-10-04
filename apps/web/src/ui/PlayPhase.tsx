@@ -21,12 +21,11 @@ import type { Flight } from "./CardFlight.js";
 import type { BoardReviewing } from "../game/boardReview.js";
 import { revealShowsBoard } from "../game/boardRuns.js";
 import { FieldPad } from "./FieldPad.js";
-import { MirrorBoardRow, latestMirrorBoard } from "./MirrorPad.js";
 import { CARD_WIDTHS, Hand, MINI_MIN_STEP, spreadStep, useRowRoom } from "./Hand.js";
 import { Scorepad } from "./Scorepad.js";
 import { DealResultHeadline } from "./ScoreRows.js";
 import { SeatLabel } from "./SeatLabel.js";
-import { ReplayBoardRow, SessionPad } from "./SessionPad.js";
+import { SessionPad } from "./SessionPad.js";
 import { TrickRing, trickRingLabel } from "./TrickRing.js";
 
 export interface PlayPhaseProps {
@@ -274,10 +273,13 @@ function Slot({
  */
 function OpponentHand({
   count,
+  headroom,
   revealed,
   rowRef,
 }: {
   readonly count: number;
+  /** See `Hand`'s own prop: false only where the two hands are laid together. */
+  readonly headroom: boolean;
   readonly revealed: readonly Card[] | null;
   readonly rowRef: React.RefObject<HTMLDivElement | null>;
 }): React.JSX.Element {
@@ -286,7 +288,14 @@ function OpponentHand({
   if (revealed !== null) {
     return (
       <div ref={rowRef} className="w-full">
-        <Hand cards={revealed} highlight={null} onPlay={null} playable={null} tapToSelect={false} />
+        <Hand
+          cards={revealed}
+          headroom={headroom}
+          highlight={null}
+          onPlay={null}
+          playable={null}
+          tapToSelect={false}
+        />
       </div>
     );
   }
@@ -685,49 +694,28 @@ export function PlayPhase({
   // their own copy of this branch. Computed unconditionally, since it is
   // cheap and only ever rendered once the reveal is actually showing.
   /**
-   * **A board played twice shows its row here, not the deal's own breakdown.** In
-   * Replay and a mirror the board is the unit, and the moment its second run finishes is
-   * the moment the comparison is most worth seeing — what they made of these cards last
-   * time beside what you just did, under the two hands that did it. Everything the
-   * breakdown said is on that row (contract, result, terms, net) except how the figure
-   * divides into contract, overtricks and bonus, which the Scoring page explains.
+   * **A board played twice is revealed with the whole pad and both hands together.**
+   * In Replay and a mirror the board is the unit, so the moment a deal ends is the
+   * moment to see it beside every other board — its other run included — under the two
+   * hands that just played it. So this is the reveal's only stage there: their hand,
+   * yours directly beneath it rather than at the foot of the screen, and the pad below
+   * both, scrolling on its own so the hands stay put. A tap goes on.
    *
-   * A rubber keeps the breakdown: there it is what teaches above and below the line,
-   * and no row of its pad shows that. Doop's next stage is already the board itself.
+   * The hands sit together because comparing them is the point, and the full width
+   * between them was spent on nothing once the trick slots had cleared. A rubber keeps
+   * its breakdown and its second stage, since there the breakdown teaches above and
+   * below the line; Doop's next stage is already the board itself.
    */
-  const latestBoard = latestBoardRow();
-
-  function latestBoardRow(): React.JSX.Element | null {
-    if (!revealShowsBoard(format, standing)) {
-      return null;
+  const together = revealShowsBoard(format, standing) && swept && revealedHands !== null;
+  const latestRow = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!together) {
+      return;
     }
-    if (standing.kind === "duplicate") {
-      const last = standing.summary.lastCompleted;
-      return last === null ? null : (
-        <div className="w-full max-w-sm text-sm">
-          <ReplayBoardRow
-            at={last.board}
-            onOpenBoard={reviews.open}
-            summary={standing.summary}
-            view={view}
-          />
-        </div>
-      );
-    }
-    if (standing.kind === "rubber") {
-      return (
-        <div className="w-full max-w-sm text-sm">
-          <MirrorBoardRow
-            at={latestMirrorBoard(standing)}
-            onOpenBoard={reviews.open}
-            standing={standing}
-            view={view}
-          />
-        </div>
-      );
-    }
-    return null;
-  }
+    // Opened on the board just played: the run it filled in is the one marked.
+    const marked = latestRow.current?.querySelector('[class*="bg-amber-300/10"]');
+    marked?.scrollIntoView?.({ block: "nearest" });
+  }, [together]);
 
   const pad =
     standing.kind === "field" ? (
@@ -759,7 +747,12 @@ export function PlayPhase({
       // `overflow-y-auto` matches `DealComplete`'s own root: harmless while the
       // trick table fits on its own, and what lets the pad below the reveal
       // scroll rather than clip once a rubber has run long enough to need it.
-      className="relative flex flex-1 flex-col items-center justify-center gap-3 overflow-y-auto"
+      //
+      // Together, the column itself does not scroll: the pad does, under hands that
+      // stay where they are.
+      className={`relative flex flex-1 flex-col items-center gap-3 ${
+        together ? "overflow-hidden pt-2" : "justify-center overflow-y-auto"
+      }`}
       onClick={handleTap}
     >
       {/* Their side, in the order yours is in — read from the middle of the table
@@ -779,6 +772,7 @@ export function PlayPhase({
         <>
           <OpponentHand
             count={view.handSizes[view.opponent]}
+            headroom={!together}
             revealed={swept ? (revealedHands?.[view.opponent] ?? null) : null}
             rowRef={opponentHandRef}
           />
@@ -786,8 +780,10 @@ export function PlayPhase({
           {/* Its own element rather than a border on a box wrapping the hand, which
               is what it was: a border there sits inside that box's padding and lands
               on the cards when the box is only as tall as they are. A 1px row in the
-              flow cannot touch anything, and this column's `gap-3` keeps it clear. */}
-          <div className="h-px w-full bg-white/10" />
+              flow cannot touch anything, and this column's `gap-3` keeps it clear.
+              Not between two hands laid together, where it would read as dividing
+              the pair it is meant to sit beside. */}
+          {together ? null : <div className="h-px w-full bg-white/10" />}
 
           <SeatLabel
             active={live && !yourTurn}
@@ -798,6 +794,24 @@ export function PlayPhase({
           />
         </>
       )}
+      {/* Yours, directly under theirs — `GameBoard` withholds the footer that holds it
+          the rest of the time, so it is drawn once. Each hand is followed by its own
+          label, theirs and then yours. */}
+      {together && revealedHands !== null ? (
+        <>
+          <div className="w-full">
+            <Hand
+              cards={revealedHands[view.me]}
+              headroom={false}
+              highlight={null}
+              onPlay={null}
+              playable={null}
+              tapToSelect={false}
+            />
+          </div>
+          <SeatLabel active={false} name="You" rating={ratings.mine} vulnerable={vulnerable[view.me]} />
+        </>
+      ) : null}
       {/* The trick slots are only worth looking at while there is something
           in them or about to be — once hands are revealed there is nothing
           left to hold a slot open for, so they simply stop rendering rather
@@ -841,7 +855,11 @@ export function PlayPhase({
           recipe. This band is the only part of `PlayPhase` that needs it: the
           opponent's hand and the trick slots want the full width they have
           always had, and are siblings of this div rather than inside it. */}
-      <div className="flex w-full min-h-10 flex-col items-center justify-center gap-2 px-5">
+      <div
+        className={`flex w-full flex-col items-center gap-2 px-5 ${
+          together ? "min-h-0 flex-1 border-t border-white/10 pt-2 pb-3" : "min-h-10 justify-center"
+        }`}
+      >
         {!swept || revealedHands === null || dealScore === null ? (
           claimStatus(view) !== null ? (
             <p className="text-center text-sm text-amber-200/70">{claimStatus(view)}</p>
@@ -850,10 +868,12 @@ export function PlayPhase({
           ) : null
         ) : (
           <>
-            {showingStanding ? (
+            {together ? (
+              <div ref={latestRow} className="flex min-h-0 w-full flex-1 justify-center overflow-y-auto">
+                {pad}
+              </div>
+            ) : showingStanding ? (
               pad
-            ) : latestBoard !== null ? (
-              latestBoard
             ) : (
               <DealResultHeadline
                 bonus={dealBonus}

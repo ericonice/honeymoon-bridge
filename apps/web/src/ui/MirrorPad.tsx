@@ -118,11 +118,8 @@ function netOfHalf(half: Half, view: PlayerView): number | null {
   return half.total === null ? null : half.total[view.me] - half.total[view.opponent];
 }
 
-/**
- * One board of a mirror: both halves' runs of it, its verdict, and the game it won if
- * it won one — drawn in the pad and, on its own, in the reveal after a deal.
- */
-export function MirrorBoardRow({
+/** One board of a mirror: both halves' runs of it, its verdict, and any game it won. */
+function MirrorBoardRow({
   at,
   onOpenBoard,
   standing,
@@ -197,10 +194,4 @@ export function MirrorBoardRow({
       )}
     </PairedBoardRow>
   );
-}
-
-/** The board of the deal just played — what the reveal after a deal shows of the pad. */
-export function latestMirrorBoard(standing: Extract<MatchStanding, { kind: "rubber" }>): number {
-  const { first, inSecond, second } = halvesOf(standing);
-  return (inSecond ? second : first).deals.length - 1;
 }

@@ -192,6 +192,16 @@ function stepsFor(
 export interface HandProps {
   readonly cards: readonly Card[];
   /**
+   * Whether to hold the 36px above the cards a raised card rises into. Absent means
+   * yes, which every hand that can be played from needs.
+   *
+   * False only for a hand nobody can touch, laid where every pixel is wanted — the two
+   * hands a board played twice is revealed with, which share the screen with the whole
+   * pad. Not for the ordinary reveal: there the face-up rows take the place of rows
+   * that had the headroom, and dropping it would shift the screen at the reveal.
+   */
+  readonly headroom?: boolean;
+  /**
    * The card most recently added, marked so it can be found.
    *
    * The hand is displayed sorted, so a card taken sight-unseen slots in among
@@ -224,6 +234,7 @@ export interface HandProps {
 
 export function Hand({
   cards,
+  headroom = true,
   highlight,
   onPlay,
   playable,
@@ -391,7 +402,9 @@ export function Hand({
         // alone, it shows its own magnifying loupe over whatever the finger
         // is on, which is what was actually cutting the previewed card off,
         // not any layout of ours.
-        className="mx-auto flex w-max touch-none items-end pt-9 select-none [-webkit-touch-callout:none]"
+        className={`mx-auto flex w-max touch-none items-end select-none [-webkit-touch-callout:none] ${
+          headroom ? "pt-9" : ""
+        }`}
         onPointerCancel={handlePointerCancel}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}

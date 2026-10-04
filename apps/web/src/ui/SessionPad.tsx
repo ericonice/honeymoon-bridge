@@ -96,10 +96,9 @@ export function SessionPad({
 
 /**
  * One Replay board: its first play and its replay, ending on the board's margin — see
- * `PairedBoardRow`, which draws it the same way a mirror's pad does. Drawn in the pad
- * and, on its own, in the reveal after a deal.
+ * `PairedBoardRow`, which draws it the same way a mirror's pad does.
  */
-export function ReplayBoardRow({
+function ReplayBoardRow({
   at,
   onOpenBoard,
   summary,

@@ -3078,6 +3078,14 @@ it**: it held the old score until the pad's stage, which no longer comes, and wo
 total under a row already showing the new one. `revealShowsBoard` is the one answer both `PlayPhase`
 and `GameBoard` read, so the stage and the strip cannot disagree about which formats this is.
 
+**And that one stage draws both hands together above the whole pad, not one board's row.** Asked for
+in as many words: every board, plus the hands, with the hands side by side. Yours moves up from the
+footer to sit directly under theirs — `GameBoard` withholds the footer for it, so it is drawn once —
+and the pad scrolls in its own box below them, opened at the board just played, so the hands stay put.
+Both drop the 36px of headroom a playable hand keeps for a raised card (`Hand`'s `headroom`): nobody
+can touch these, and that height is four-fifths of a board on the pad. The ordinary reveal keeps it,
+since there the face-up rows replace rows that had it and dropping it would shift the screen.
+
 **What is being played moved from Settings to Home, and the test is not when a setting is read.** All
 of them are read once, when a match starts — the useful question is **how often the answer changes**.
 The format changes session to session; how hard it plays, which computer and the two dials beside them
