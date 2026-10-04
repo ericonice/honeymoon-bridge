@@ -1,4 +1,4 @@
-import { netTo, opponentOf, vulnerableFor } from "@hb/engine";
+import { drewFirstOn, netTo, opponentOf, vulnerableFor } from "@hb/engine";
 import type { TwoRunFormat } from "./boardReview.js";
 import type {
   BoardOutcome,
@@ -27,6 +27,15 @@ export interface BoardRun {
   readonly honors: number | null;
   /** What the run paid this seat, net of what it paid the other. */
   readonly net: number;
+  /**
+   * Who held North on this run — the hand that draws first.
+   *
+   * **The one hand with the same cards on both runs**, which is why a board played
+   * twice is compared by it rather than by player: the replay swaps who draws first,
+   * but whoever draws first is offered the same pairs. So "North went down one both
+   * times" is a flat board, where "you lost 50 and then won 50" reads like two results.
+   */
+  readonly north: PlayerId;
   readonly tricks: Pair<number>;
   /** Vulnerability as it stood when this run was dealt. */
   readonly vulnerable: Pair<boolean>;
@@ -117,6 +126,7 @@ function mirrorRun(deals: readonly DealRecord[], at: number, me: PlayerId): Boar
       score === null
         ? 0
         : score.aboveLine[me] + score.belowLine[me] - score.aboveLine[opponent] - score.belowLine[opponent],
+    north: record.starter,
     tricks: record.tricksWon,
     vulnerable: vulnerableBefore(deals, at),
   };
@@ -131,6 +141,7 @@ export function replayRun(outcome: BoardOutcome, run: DuplicateResult, me: Playe
     contract: run.contract,
     honors: honorsOf(run.score?.deal ?? null, me),
     net: netTo(outcome, run, me),
+    north: drewFirstOn(outcome, run),
     tricks: run.tricksWon,
     vulnerable: vulnerableFor(outcome, outcome.board, run.replay),
   };

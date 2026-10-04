@@ -56,7 +56,9 @@ export function BoardReview({
   useSwipeBack(onBack);
 
   return (
-    <div className="safe-inset absolute inset-0 z-40 flex flex-col bg-table-dark/97">
+    // Opaque for the reason `TwoRunsPage` gives: it sits on the Score page, and the
+    // pad showed through.
+    <div className="safe-inset absolute inset-0 z-40 flex flex-col bg-table-dark">
       <div className="px-4 pt-4">
         <BackButton onBack={onBack} />
       </div>

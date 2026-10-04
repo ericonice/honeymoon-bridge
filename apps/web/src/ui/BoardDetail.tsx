@@ -1,5 +1,5 @@
 import { boardPercentageOf, honorsOn, netFor } from "@hb/engine";
-import type { Card, Contract, FieldResult, PlayerId } from "@hb/engine";
+import type { Card, Contract, FieldResult, Pair, PlayerId } from "@hb/engine";
 import { useState } from "react";
 import type { BoardReview as Review } from "../game/boardReview.js";
 import { AuctionRecord, ContractLine } from "./AuctionRecord.js";
@@ -155,46 +155,87 @@ export function BoardDetail({
  * tricks as a count.
  *
  * Its own component because two pages draw it — a Doop board's "deal" tab, and either
- * half of a mirror's board.
+ * run of a board played twice.
+ *
+ * **By position when it is told where North sat**, which is what a board played twice
+ * wants: North on the left of the auction and on top of the hands on both runs, named
+ * for the position with who held it beside, so switching runs keeps the same cards in
+ * the same place. Without it, by player — theirs above yours, which is the table's own
+ * geometry on every screen that draws both.
  */
 export function PlayedDeal({
   contract,
   me,
+  north,
   opponentName,
   review,
 }: {
   readonly contract: Contract | null;
   readonly me: PlayerId;
+  /** Who held North — the hand that draws first — on this run, or absent. */
+  readonly north?: PlayerId;
   readonly opponentName: string;
   readonly review: Review;
 }): React.JSX.Element {
+  const opponent: PlayerId = me === 0 ? 1 : 0;
+  const south: PlayerId = north === 0 ? 1 : 0;
+  const position = (seat: PlayerId): string => (seat === north ? "North" : "South");
+  const who = (seat: PlayerId): string => (seat === me ? "you" : opponentName);
+  const labelOf = (seat: PlayerId): string => `${position(seat)} · ${who(seat)}`;
+  // Top row first: North, or the opponent when the deal is drawn by player.
+  const rows: readonly { readonly name: string; readonly seat: PlayerId }[] =
+    north === undefined
+      ? [
+          { name: opponentName, seat: opponent },
+          { name: "You", seat: me },
+        ]
+      : [
+          { name: labelOf(north), seat: north },
+          { name: labelOf(south), seat: south },
+        ];
+
   return (
     <>
       <div>
         <Caption>The bidding</Caption>
-        <AuctionRecord auction={review.auction} me={me} opponentName={opponentName}>
+        <AuctionRecord
+          auction={review.auction}
+          me={me}
+          opponentName={opponentName}
+          {...(north === undefined
+            ? {}
+            : { seats: { left: north, names: [labelOf(0), labelOf(1)] as Pair<string> } })}
+        >
           {contract === null ? null : (
-            <ContractLine contract={contract} me={me} opponentName={opponentName} />
+            <ContractLine
+              contract={contract}
+              me={me}
+              opponentName={opponentName}
+              {...(north === undefined
+                ? {}
+                : { names: [position(0), position(1)] as Pair<string> })}
+            />
           )}
         </AuctionRecord>
       </div>
 
       <div>
         <Caption>The hands</Caption>
-        {/* Their row above yours, which is where the two have sat on every
-            screen that draws both — the table's own geometry rather than a
-            choice made again here. */}
-        <p className="pb-1 text-xs text-white/55">{opponentName}</p>
-        <HandRow cards={review.hands[me === 0 ? 1 : 0]} />
-        <p className="pt-3 pb-1 text-xs text-white/55">You</p>
-        <HandRow cards={review.hands[me]} />
+        {rows.map((row, index) => (
+          <div key={row.seat}>
+            <p className={`${index === 0 ? "" : "pt-3 "}pb-1 text-xs text-white/55`}>{row.name}</p>
+            <HandRow cards={review.hands[row.seat]} />
+          </div>
+        ))}
       </div>
 
       {/* The tricks as a count rather than trick by trick. Thirteen pairs of
           cards is the expensive half of this screen and the least often wanted:
           what a board turns on is what was bid and what was held. */}
       <p className="text-xs text-white/35">
-        {review.tricks[me]} tricks to you, {review.tricks[me === 0 ? 1 : 0]} to {opponentName}.
+        {north === undefined
+          ? `${review.tricks[me]} tricks to you, ${review.tricks[opponent]} to ${opponentName}.`
+          : `${review.tricks[north]} tricks to North, ${review.tricks[south]} to South.`}
       </p>
     </>
   );

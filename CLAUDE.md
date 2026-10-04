@@ -2370,6 +2370,18 @@ board 3 would open onto the previous match's board 3. `test/replayBoardWalk.test
 in turn. `vulnerableFor` takes only a board's starter now, which is all it ever read and all a client's
 summary has.
 
+**The two-run page reads by position, North and South, and it took a screenshot of a flat board to
+see why.** 3NT by the first drawer, down one, both times — read from your chair that is −50 and then
++50, two results that happen to cancel, where read by position it is one result twice. North is the
+hand that draws first, which holds the same cards on both runs, so it is the axis a like-for-like
+comparison needs; duplicate bridge compares by direction for the same reason. Each run says "by North"
+and gives North–South's score, with who sat where underneath; the hands are North-on-top and the
+auction North-on-the-left in both tabs; and what the board came to *for you* is the one figure beside
+the title. **The pads stay in your terms on purpose** — they answer "how did I do", and the pad was
+grouped by side of the stock once and put back. `BoardRun.north` carries it, from `DealRecord.starter`
+in a mirror and `drewFirstOn` in Replay. The same report showed the Score page legible through the
+board page; drill-in pages are opaque now rather than the 97% other full-screen pages use.
+
 **A test here was vacuous and reverting the fix is what found it, for the fifth time in this file.** The
 hook guarded on `view.phase === "complete"` *and* on `finishedHandsFor`, and the second implies the
 first — thirteen completed tricks is what completes a deal. So the test aimed at the phase guard passed
