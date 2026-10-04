@@ -1,7 +1,7 @@
 import type { PlayerId } from "@hb/engine";
 import { useState } from "react";
 import type { BoardReview } from "../game/boardReview.js";
-import type { MirrorBoard, MirrorRun } from "../game/mirrorBoards.js";
+import type { BoardRun, BoardRuns } from "../game/boardRuns.js";
 import { useSwipeBack } from "../game/swipeBack.js";
 import { BackButton } from "./BackButton.js";
 import { PlayedDeal } from "./BoardDetail.js";
@@ -10,51 +10,55 @@ import { Segmented } from "./Segmented.js";
 import { Tags } from "./Traveller.js";
 import { contractTags, resultOf, signed } from "./fieldText.js";
 
-type Half = "first" | "second";
+type Run = "first" | "second";
 
-const HALF_NAMES: Record<Half, string> = { first: "1st half", second: "2nd half" };
+/** What a format calls its two passes — see `RUN_NAMES`. */
+export type RunNames = Readonly<Record<Run, string>>;
 
-export interface MirrorBoardPageProps {
-  /** Which deal of the halves, from zero. */
+export interface TwoRunsPageProps {
+  /** Which board, from zero. */
   readonly at: number;
-  readonly board: MirrorBoard;
+  readonly board: BoardRuns;
   readonly me: PlayerId;
+  readonly names: RunNames;
   readonly opponentName: string;
-  /** What this device kept of each half's run, or null where it kept nothing. */
-  readonly reviews: Readonly<Record<Half, BoardReview | null>>;
+  /** What this device kept of each run, or null where it kept nothing. */
+  readonly reviews: Readonly<Record<Run, BoardReview | null>>;
   onBack(): void;
 }
 
 /**
- * One board of a mirror, both times it was played.
+ * One board of a mirror or a Replay session, both times it was played.
  *
  * **The Doop board page's shape, with the field replaced by the other run.** A Doop
- * board is compared against strangers who held the same cards; a mirror board is
+ * board is compared against strangers who held the same cards; a board played twice is
  * compared against itself, played once from each side. So the header is two lines —
- * what each half's contract was, who bought it, how it went, and what it paid — and
- * the tabs are the two halves rather than the field and the deal.
+ * what each run's contract was, who bought it, how it went, and what it paid — and
+ * the tabs are the two runs rather than the field and the deal.
  *
  * **This is where the like-for-like comparison can finally be drawn.** The two-game
- * pad cannot put it on screen, because the seats swap and a row read across compares
+ * pads cannot put it on screen, because the seats swap and a row read across compares
  * a player against themselves holding different cards. Here the hands are on screen
  * with names on them, so "what I built out of that stream" against "what they built
  * out of it" is a tab apart, and the line under the header says which is which.
  *
- * Only reachable once the board will not be dealt again — see `mirrorBoardAt`.
+ * Only reachable once the board will not be dealt again — see `mirrorBoardAt` and
+ * `replayBoardAt`.
  */
-export function MirrorBoardPage({
+export function TwoRunsPage({
   at,
   board,
   me,
+  names,
   onBack,
   opponentName,
   reviews,
-}: MirrorBoardPageProps): React.JSX.Element {
+}: TwoRunsPageProps): React.JSX.Element {
   useSwipeBack(onBack);
-  const played: readonly Half[] = (["first", "second"] as const).filter(
-    (half) => board[half] !== null,
+  const played: readonly Run[] = (["first", "second"] as const).filter(
+    (which) => board[which] !== null,
   );
-  const [tab, setTab] = useState<Half>(played[0] ?? "first");
+  const [tab, setTab] = useState<Run>(played[0] ?? "first");
   const run = board[tab];
 
   return (
@@ -67,13 +71,18 @@ export function MirrorBoardPage({
           <h1 className="text-lg font-semibold">Board {at + 1}</h1>
 
           <div className="flex flex-col gap-1">
-            {(["first", "second"] as const).map((half) => (
+            {(["first", "second"] as const).map((which) => (
               <RunLine
-                key={half}
-                half={half}
+                key={which}
+                label={names[which]}
                 me={me}
+                missing={
+                  which === "first"
+                    ? `A fresh board — not dealt in the ${names.first.toLowerCase()}`
+                    : "Not reached"
+                }
                 opponentName={opponentName}
-                run={board[half]}
+                run={board[which]}
               />
             ))}
           </div>
@@ -82,14 +91,15 @@ export function MirrorBoardPage({
               the hands read as two unrelated deals. */}
           {played.length === 2 ? (
             <p className="text-xs text-white/45">
-              The second half dealt these cards again with the draw swapped, so you
-              held what {opponentName} held in the first.
+              These cards were dealt again with the draw swapped, so on the{" "}
+              {names.second.toLowerCase()} you held what {opponentName} held on the{" "}
+              {names.first.toLowerCase()}.
             </p>
           ) : null}
 
           {played.length === 2 ? (
-            <Segmented<Half>
-              options={played.map((half) => ({ label: HALF_NAMES[half], value: half }))}
+            <Segmented<Run>
+              options={played.map((which) => ({ label: names[which], value: which }))}
               value={tab}
               onChange={setTab}
             />
@@ -101,7 +111,7 @@ export function MirrorBoardPage({
             </p>
           ) : (
             <PlayedDeal
-              contract={run.record.contract}
+              contract={run.contract}
               me={me}
               opponentName={opponentName}
               review={reviews[tab]}
@@ -114,7 +124,7 @@ export function MirrorBoardPage({
 }
 
 /**
- * One half's run in a line: the contract, who bought it, how it went, the terms the
+ * One run in a line: the contract, who bought it, how it went, the terms the
  * contract cannot explain, and what it paid this seat.
  *
  * "by you" and "by Computer" rather than the pad's `you` and `opp`, because there is
@@ -122,43 +132,35 @@ export function MirrorBoardPage({
  * sentence about the deal rather than a key to it.
  */
 function RunLine({
-  half,
+  label,
   me,
+  missing,
   opponentName,
   run,
 }: {
-  readonly half: Half;
+  readonly label: string;
   readonly me: PlayerId;
+  /** What to say where there is no run — only a mirror ever has one missing. */
+  readonly missing: string;
   readonly opponentName: string;
-  readonly run: MirrorRun | null;
+  readonly run: BoardRun | null;
 }): React.JSX.Element {
-  const label = <span className="w-14 shrink-0 text-xs text-white/45">{HALF_NAMES[half]}</span>;
+  const caption = <span className="w-16 shrink-0 text-xs text-white/45">{label}</span>;
 
   if (run === null) {
     return (
       <div className="flex items-baseline gap-2">
-        {label}
-        <span className="text-xs text-white/40">
-          {half === "first" ? "A fresh board — not dealt in the 1st half" : "Not reached"}
-        </span>
+        {caption}
+        <span className="text-xs text-white/40">{missing}</span>
       </div>
     );
   }
 
-  const { contract, score, tricksWon } = run.record;
-  const opponent: PlayerId = me === 0 ? 1 : 0;
-  const net =
-    score === null
-      ? 0
-      : score.aboveLine[me] + score.belowLine[me] - score.aboveLine[opponent] - score.belowLine[opponent];
-  const honors =
-    score === null || (score.detail.honors[0] === 0 && score.detail.honors[1] === 0)
-      ? null
-      : score.detail.honors[me] - score.detail.honors[opponent];
+  const { contract, honors, net, tricks } = run;
 
   return (
     <div className="flex items-baseline gap-2">
-      {label}
+      {caption}
       <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-1.5">
         {contract === null ? (
           <span className="text-white/60">Passed out</span>
@@ -166,7 +168,7 @@ function RunLine({
           <>
             <ContractText contract={contract} on="dark" />
             <span>{contract.declarer === me ? "by you" : `by ${opponentName}`}</span>
-            <span className="text-xs text-white/45">{resultOf(contract, tricksWon)}</span>
+            <span className="text-xs text-white/45">{resultOf(contract, tricks)}</span>
             <Tags tags={contractTags({ honors, vulnerable: run.vulnerable[contract.declarer] })} />
           </>
         )}

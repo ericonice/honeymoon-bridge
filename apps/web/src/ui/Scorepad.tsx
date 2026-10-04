@@ -1,7 +1,7 @@
 import { totalScore } from "@hb/engine";
 import type { MatchFormat, Pair, PlayerId, PlayerView, RubberState } from "@hb/engine";
 import { matchNoun } from "../game/labels.js";
-import { mirrorBoardAt } from "../game/mirrorBoards.js";
+import { mirrorBoardAt } from "../game/boardRuns.js";
 import type { DealRecord } from "../game/session.js";
 import { ContractText } from "./CardText.js";
 import { ChevronRightIcon } from "./icons.js";
@@ -582,7 +582,7 @@ export function Scorepad({
           format !== "mirror" || onOpenBoard === undefined
             ? null
             : {
-                has: (at) => mirrorBoardAt(format, standing, at) !== null,
+                has: (at) => mirrorBoardAt(format, standing, at, view.me) !== null,
                 open: onOpenBoard,
               }
         }

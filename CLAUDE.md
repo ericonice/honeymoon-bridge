@@ -2354,18 +2354,21 @@ half of the screen and the least often wanted.
 `PlayerView` because remembering what you threw is part of the game, and this would have been the back
 door to a decision taken at the front.
 
-**A mirror has the same page now, opened only once a board will not be dealt again.** The opponent's
-hand on a first-half board is thirteen cards picked from the stream this seat is about to be offered,
-so looking it up before the replay would be exact recall of your own coming offers — which the
-computer's board memory structurally cannot give it, and which the mirror's rating assumes nobody has.
-`mirrorBoardAt` is the rule and both the pad's rows and the page ask it: nothing in the first half, a
-board once its replay is played, everything when the match ends. The page is two lines — each half's
-contract, who bought it, the result, `vul` and honors chips, the net — and a tab per half for the
-auction and both hands, which is where the like-for-like comparison the two-game pad gave up on can
-finally be drawn honestly: the hands carry names. Filed by position (`mirror:half:deal`) since no seed
-reaches a client, so the first deal of a new pair clears the last pair's — otherwise a passed-out board
-3 would open onto the previous pair's board 3. `test/mirrorBoardWalk.test.ts` drives a real pair and
-was checked by removing the gate and the filing in turn.
+**Replay and a mirror have the same page now, opened only once a board will not be dealt again.** The
+opponent's hand on a board still to come round is thirteen cards picked from the stream this seat is
+about to be offered, so looking it up before the replay would be exact recall of your own coming offers
+— which the computer's board memory structurally cannot give it, and which both formats' ratings assume
+nobody has. `boardRuns.ts` is the rule and both the pads' rows and the page ask it: in Replay a board
+opens once both its runs are in; in a mirror nothing opens in the first half, a board opens once its
+replay is played, and everything when the match ends. `TwoRunsPage` is two lines — each run's contract,
+who bought it, the result, `vul` and honors chips, the net — and a tab per run for the auction and both
+hands, which is where the like-for-like comparison the two-column pads gave up on can finally be drawn
+honestly: the hands carry names. Filed by position (`replay:run:board`, `mirror:half:deal`) since no
+seed reaches a client, so the first deal of a new match clears the last one's — otherwise a passed-out
+board 3 would open onto the previous match's board 3. `test/replayBoardWalk.test.ts` and
+`test/mirrorBoardWalk.test.ts` drive real matches and were checked by removing the gate and the filing
+in turn. `vulnerableFor` takes only a board's starter now, which is all it ever read and all a client's
+summary has.
 
 **A test here was vacuous and reverting the fix is what found it, for the fifth time in this file.** The
 hook guarded on `view.phase === "complete"` *and* on `finishedHandsFor`, and the second implies the

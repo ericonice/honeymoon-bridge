@@ -162,7 +162,7 @@ export function DealComplete({
         summary={standing.summary}
       />
     ) : standing.kind === "duplicate" ? (
-      <SessionPad summary={standing.summary} view={view} />
+      <SessionPad onOpenBoard={reviews.open} summary={standing.summary} view={view} />
     ) : (
       <Scorepad
         format={format}

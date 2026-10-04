@@ -121,11 +121,11 @@ describe("a mirror's boards on the real screen", () => {
     expect(screen.getByRole("heading", { name: "Board 1" })).toBeTruthy();
     // Both halves' deals are kept, so each tab draws hands and an auction rather than
     // the line saying they were not kept.
-    expect(screen.getByRole("button", { name: "1st half" }).getAttribute("aria-pressed")).toBe(
+    expect(screen.getByRole("button", { name: "First half" }).getAttribute("aria-pressed")).toBe(
       "true",
     );
     expect(screen.getByText("The hands")).toBeTruthy();
-    tap("2nd half");
+    tap("Second half");
     expect(screen.getByText("The hands")).toBeTruthy();
     expect(screen.queryByText(/not kept/)).toBeNull();
   });

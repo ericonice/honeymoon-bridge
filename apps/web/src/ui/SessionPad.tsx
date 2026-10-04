@@ -1,8 +1,10 @@
 import { firstPlayOf, firstPlayTotal, impsFor, marginTo, netTo, replayOf, replayTotal } from "@hb/engine";
 import type { BoardOutcome, DuplicateResult, DuplicateSummary, PlayerView } from "@hb/engine";
+import { replayBoardAt } from "../game/boardRuns.js";
 import { ORDER_LABEL } from "../game/identity.js";
 import { ContractText } from "./CardText.js";
 import { resultMark } from "./ScoreRows.js";
+import { ChevronRightIcon } from "./icons.js";
 
 /**
  * The scorepad of a duplicate session: a column per pass through the boards, a row per
@@ -60,13 +62,22 @@ import { resultMark } from "./ScoreRows.js";
  * so widening it again costs nothing to keep aligned.
  */
 export function SessionPad({
+  onOpenBoard,
   summary,
   view,
 }: {
+  /**
+   * Opens a board on its own page. A row offers it only once `replayBoardAt` says both
+   * runs are in; absent, no row offers anything.
+   */
+  readonly onOpenBoard?: (at: number) => void;
   readonly summary: DuplicateSummary;
   readonly view: PlayerView;
 }): React.JSX.Element {
   const scoredInImps = summary.scoring === "imps";
+  // The chevron's column is held on every row from the first deal whenever rows can
+  // open at all, so the cells keep one width as boards close one by one.
+  const reserve = onOpenBoard !== undefined;
 
   return (
     <div className="w-full max-w-sm text-sm">
@@ -112,7 +123,7 @@ export function SessionPad({
             // never moves. Spelled out rather than eyeballed, the same way the two-game
             // pad does it, because a rule that is nearly between two columns reads as
             // belonging to one of them.
-            style={{ left: "calc(1.5rem + (100% - 1.5rem) / 2)" }}
+            style={{ left: `calc(1.5rem + (100% - 1.5rem - ${reserve ? TRAIL : "0rem"}) / 2)` }}
           />
           <div className="flex items-baseline gap-2 pb-1 text-xs text-white/45">
             <span className="w-4 shrink-0" aria-hidden="true" />
@@ -120,6 +131,7 @@ export function SessionPad({
               <span className="min-w-0 flex-1">First play</span>
               <span className="min-w-0 flex-1">Replay</span>
             </span>
+            <Trail shown={reserve} />
           </div>
 
           {/* min-h-6 is a floor, not a fixed height — a fully unplayed board has
@@ -142,26 +154,34 @@ export function SessionPad({
               summary.lastCompleted.replay === run.replay;
             const mineFirst = firstPlayOf(board);
             const mineSecond = replayOf(board);
+            const opens =
+              onOpenBoard !== undefined && replayBoardAt(summary, board.board, view.me) !== null;
             return (
-              <div key={board.board} className="flex min-h-6 items-baseline gap-2 py-0.5">
-                <span className="w-4 shrink-0 text-xs text-white/35 tabular-nums">
-                  {board.board + 1}
-                </span>
-                <span className="flex min-w-0 flex-1 items-baseline gap-4">
-                  <RunCell
-                    board={board}
-                    highlight={highlight(mineFirst)}
-                    run={mineFirst}
-                    view={view}
-                  />
-                  <RunCell
-                    board={board}
-                    highlight={highlight(mineSecond)}
-                    run={mineSecond}
-                    view={view}
-                  />
-                </span>
-              </div>
+              <BoardRow
+                key={board.board}
+                index={board.board}
+                open={
+                  opens
+                    ? () => {
+                        onOpenBoard(board.board);
+                      }
+                    : null
+                }
+                reserve={reserve}
+              >
+                <RunCell
+                  board={board}
+                  highlight={highlight(mineFirst)}
+                  run={mineFirst}
+                  view={view}
+                />
+                <RunCell
+                  board={board}
+                  highlight={highlight(mineSecond)}
+                  run={mineSecond}
+                  view={view}
+                />
+              </BoardRow>
             );
           })}
 
@@ -176,6 +196,7 @@ export function SessionPad({
                 {signed(replayTotal(summary, view.me) ?? 0)}
               </span>
             </span>
+            <Trail shown={reserve} />
           </div>
         </div>
 
@@ -214,6 +235,60 @@ export function SessionPad({
         <span className="tabular-nums">{signed(summary.margin[view.me])}</span>
       </p>
     </div>
+  );
+}
+
+/** The chevron's column and the gap before it, which the divider has to allow for. */
+const TRAIL = "1.375rem";
+
+/** The chevron's column on a row that has none, so every row's cells stay one width. */
+function Trail({ shown }: { readonly shown: boolean }): React.JSX.Element | null {
+  return shown ? <span className="w-3.5 shrink-0" aria-hidden="true" /> : null;
+}
+
+/**
+ * One board's row: its number and a cell per run, and a way into the board once both
+ * runs are in.
+ *
+ * **A real button when it opens**, with a chevron, the way a Doop row and a mirror row
+ * say the same thing. `min-h-6` on both shapes, which is what keeps a row level with
+ * its counterpart in the IMPs column beside it.
+ */
+function BoardRow({
+  children,
+  index,
+  open,
+  reserve,
+}: {
+  readonly children: React.ReactNode;
+  readonly index: number;
+  readonly open: (() => void) | null;
+  readonly reserve: boolean;
+}): React.JSX.Element {
+  const contents = (
+    <>
+      <span className="w-4 shrink-0 text-xs text-white/35 tabular-nums">{index + 1}</span>
+      <span className="flex min-w-0 flex-1 items-baseline gap-4">{children}</span>
+    </>
+  );
+  if (open === null) {
+    return (
+      <div className="flex min-h-6 items-baseline gap-2 py-0.5">
+        {contents}
+        <Trail shown={reserve} />
+      </div>
+    );
+  }
+  return (
+    <button
+      type="button"
+      aria-label={`Board ${index + 1}`}
+      className="flex min-h-6 w-full items-baseline gap-2 py-0.5 text-left"
+      onClick={open}
+    >
+      {contents}
+      <ChevronRightIcon className="h-3.5 w-3.5 shrink-0 self-center text-white/30" />
+    </button>
   );
 }
 
