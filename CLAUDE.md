@@ -3097,6 +3097,13 @@ hold was written to meet.
 out both hands with the bidding, so the hands on top were drawn twice and took the room the traveller
 needed. Replay and a mirror keep them, since their pad has no hands of its own.
 
+**And then the hands came off all three, which supersedes the two paragraphs above.** Reported as
+looking odd: the deal is over, and its hands are on the board's own page for anyone who wants them. So
+the one screen is the pad alone, and `Hand`'s `headroom` option went with the only caller it had. The
+trade is real in Replay and a mirror, where a board's page opens only once its second run is played —
+a first play's hands are not on screen again until that board comes round, which is the rule doing its
+job rather than a gap.
+
 **What is being played moved from Settings to Home, and the test is not when a setting is read.** All
 of them are read once, when a match starts — the useful question is **how often the answer changes**.
 The format changes session to session; how hard it plays, which computer and the two dials beside them

@@ -111,8 +111,8 @@ function tap(name: string | RegExp): void {
 }
 
 describe("a mirror's boards on the real screen", () => {
-  /** The same in a mirror: both hands together above the whole pad. */
-  it("reveals both hands together above the whole pad, not the deal's breakdown", () => {
+  /** The same in a mirror: the whole pad, without the hands. */
+  it("reveals the whole pad without the hands, not the deal's breakdown", () => {
     renderBoard({ format: "mirror", seat: ME, seed: 7 });
     playOut();
     board.next();
@@ -121,7 +121,7 @@ describe("a mirror's boards on the real screen", () => {
 
     // Both boards played so far — the pad, not only the deal just played.
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
-    expect(document.querySelectorAll(".card-face")).toHaveLength(26);
+    expect(document.querySelectorAll(".card-face")).toHaveLength(0);
     expect(document.querySelector("footer")).toBeNull();
     expect(screen.getByText("Tap to continue")).toBeTruthy();
     expect(screen.queryByText("Contract")).toBeNull();

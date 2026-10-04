@@ -144,19 +144,19 @@ function playUntilABoardCloses(): number {
 
 describe("a Replay session's boards on the real screen", () => {
   /**
-   * The reveal is the whole pad under both hands laid together: the board is the unit in
-   * Replay, so the moment a deal ends is the moment to see it beside every other board.
+   * The reveal is the whole pad and nothing else: the board is the unit in Replay, so
+   * the moment a deal ends is the moment to see it beside every other board.
    */
-  it("reveals both hands together above the whole pad, not the deal's breakdown", () => {
+  it("reveals the whole pad without the hands, not the deal's breakdown", () => {
     renderBoard({ format: "duplicate", seat: ME, seed: 7 });
     playOut();
 
     // Every board of the session, not only the one just played.
     expect(screen.getAllByRole("listitem")).toHaveLength(summary().boards.length);
     expect(summary().boards.length).toBeGreaterThan(1);
-    // Both thirteens face up, once each: yours moved up beside theirs, and the footer
-    // that holds it the rest of the time is withheld rather than drawing it again.
-    expect(document.querySelectorAll(".card-face")).toHaveLength(26);
+    // No hand on the table and none in the footer: the deal is over, and a board's own
+    // page is where its hands are.
+    expect(document.querySelectorAll(".card-face")).toHaveLength(0);
     expect(document.querySelector("footer")).toBeNull();
     expect(screen.getByText("Tap to continue")).toBeTruthy();
     // The breakdown's own row labels, which a rubber's reveal still draws.

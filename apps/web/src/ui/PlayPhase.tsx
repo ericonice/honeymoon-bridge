@@ -273,13 +273,10 @@ function Slot({
  */
 function OpponentHand({
   count,
-  headroom,
   revealed,
   rowRef,
 }: {
   readonly count: number;
-  /** See `Hand`'s own prop: false only where the two hands are laid together. */
-  readonly headroom: boolean;
   readonly revealed: readonly Card[] | null;
   readonly rowRef: React.RefObject<HTMLDivElement | null>;
 }): React.JSX.Element {
@@ -290,7 +287,6 @@ function OpponentHand({
       <div ref={rowRef} className="w-full">
         <Hand
           cards={revealed}
-          headroom={headroom}
           highlight={null}
           onPlay={null}
           playable={null}
@@ -694,24 +690,19 @@ export function PlayPhase({
   // their own copy of this branch. Computed unconditionally, since it is
   // cheap and only ever rendered once the reveal is actually showing.
   /**
-   * **Where the board is the unit, the reveal is one screen: both hands together, and
-   * the pad below them.** In Replay and a mirror that is the whole session, so the deal
-   * just ended is seen beside every other board, its other run included; in Doop it is
-   * the board just played and its traveller. Their hand, yours directly beneath it
-   * rather than at the foot of the screen, and the pad below both, scrolling on its own
-   * so the hands stay put. A tap goes on.
+   * **Where the board is the unit, the reveal is one screen: the pad, and no hands.**
+   * In Replay and a mirror that is the whole session, so the deal just ended is seen
+   * beside every other board, its other run included; in Doop it is the board just
+   * played and its traveller. A tap goes on.
    *
-   * The hands sit together because comparing them is the point, and the full width
-   * between them was spent on nothing once the trick slots had cleared. A rubber keeps
-   * its breakdown and its second stage, since there the breakdown teaches above and
-   * below the line.
+   * The hands were laid together above the pad for a while and taken off as looking
+   * odd: the deal is over, and they are on a board's own page for anyone who wants
+   * them. The cost is in Replay and a mirror, where that page opens only once the
+   * board's second run is played — so a first play's hands are not on screen again
+   * until the board comes round. A rubber keeps its breakdown and its second stage,
+   * since there the breakdown teaches above and below the line.
    */
   const together = revealTogether(format, standing) && swept && revealedHands !== null;
-  // **Doop's one screen is the board page alone, without the hands above it.** Its
-  // "deal" tab already lays out both hands with the bidding, so drawing them again on
-  // top only took the room the traveller needed. Replay's and a mirror's pad has no
-  // hands of its own, so there they stay.
-  const handsTogether = together && standing.kind !== "field";
   const latestRow = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (!together) {
@@ -773,11 +764,10 @@ export function PlayPhase({
           Withheld once a tap has asked to see the match instead: neither hand
           is still what the screen is about, and both were only narrowing the
           room the pad had to show it in. */}
-      {showingStanding || (together && !handsTogether) ? null : (
+      {showingStanding || together ? null : (
         <>
           <OpponentHand
             count={view.handSizes[view.opponent]}
-            headroom={!together}
             revealed={swept ? (revealedHands?.[view.opponent] ?? null) : null}
             rowRef={opponentHandRef}
           />
@@ -785,10 +775,8 @@ export function PlayPhase({
           {/* Its own element rather than a border on a box wrapping the hand, which
               is what it was: a border there sits inside that box's padding and lands
               on the cards when the box is only as tall as they are. A 1px row in the
-              flow cannot touch anything, and this column's `gap-3` keeps it clear.
-              Not between two hands laid together, where it would read as dividing
-              the pair it is meant to sit beside. */}
-          {together ? null : <div className="h-px w-full bg-white/10" />}
+              flow cannot touch anything, and this column's `gap-3` keeps it clear. */}
+          <div className="h-px w-full bg-white/10" />
 
           <SeatLabel
             active={live && !yourTurn}
@@ -799,24 +787,6 @@ export function PlayPhase({
           />
         </>
       )}
-      {/* Yours, directly under theirs — `GameBoard` withholds the footer that holds it
-          the rest of the time, so it is drawn once. Each hand is followed by its own
-          label, theirs and then yours. */}
-      {handsTogether && revealedHands !== null ? (
-        <>
-          <div className="w-full">
-            <Hand
-              cards={revealedHands[view.me]}
-              headroom={false}
-              highlight={null}
-              onPlay={null}
-              playable={null}
-              tapToSelect={false}
-            />
-          </div>
-          <SeatLabel active={false} name="You" rating={ratings.mine} vulnerable={vulnerable[view.me]} />
-        </>
-      ) : null}
       {/* The trick slots are only worth looking at while there is something
           in them or about to be — once hands are revealed there is nothing
           left to hold a slot open for, so they simply stop rendering rather
@@ -862,9 +832,7 @@ export function PlayPhase({
           always had, and are siblings of this div rather than inside it. */}
       <div
         className={`flex w-full flex-col items-center gap-2 px-5 ${
-          together
-            ? `min-h-0 flex-1 pb-3 ${handsTogether ? "border-t border-white/10 pt-2" : ""}`
-            : "min-h-10 justify-center"
+          together ? "min-h-0 flex-1 pb-3" : "min-h-10 justify-center"
         }`}
       >
         {!swept || revealedHands === null || dealScore === null ? (
