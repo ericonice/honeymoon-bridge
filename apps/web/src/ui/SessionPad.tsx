@@ -227,11 +227,13 @@ function RunLine({
 }): React.JSX.Element {
   const lead = <span className="w-8 shrink-0 text-[0.65rem] text-white/40">{label}</span>;
 
+  // One phrase rather than a label and a field: a run not yet played has nothing to line
+  // up with the columns of a played one, so "first to come" is said as words, with the
+  // status in italic so it does not read as another figure on the line.
   if (run === null) {
     return (
-      <span data-run={label} className="flex min-w-0 items-baseline gap-1">
-        {lead}
-        <span className="text-xs text-white/30">to come</span>
+      <span data-run={label} className="text-[0.65rem] text-white/40">
+        {label} <span className="text-white/30 italic">to come</span>
       </span>
     );
   }
