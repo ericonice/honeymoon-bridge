@@ -3021,6 +3021,16 @@ makes the result marks testable at all — and it immediately caught one claimin
 `tricksWon` said down six. A hand-built score is a second opinion about scoring, and this pad now
 prints one in every cell.
 
+**The columns are gone now, and everything above about them is history.** A Replay row is a board:
+its two runs stacked, first play above replay, each in a Doop row's vocabulary (`us`/`them`, contract,
+mark, chips, net), and **the board's margin bold at the right edge** — where Doop puts its placing.
+The columns argued that two adjacent figures state a sum more plainly than a number claiming it; they
+do not, because a pad whose rows end on a verdict is scanned and one whose rows end on raw material is
+read. Half-width cells also had no room for vulnerability, which Replay prescribes per board and which
+explains more of a figure than anything. The verdict is in IMPs under IMPs, which retired the separate
+IMPs column; the per-pass comparison survived as a small line under the session total. An unplayed
+board is one faint "to come" line rather than a blank full-height row.
+
 **What is being played moved from Settings to Home, and the test is not when a setting is read.** All
 of them are read once, when a match starts — the useful question is **how often the answer changes**.
 The format changes session to session; how hard it plays, which computer and the two dials beside them

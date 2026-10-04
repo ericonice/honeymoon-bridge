@@ -122,7 +122,11 @@ function mirrorRun(deals: readonly DealRecord[], at: number, me: PlayerId): Boar
   };
 }
 
-function replayRun(outcome: BoardOutcome, run: DuplicateResult, me: PlayerId): BoardRun {
+/**
+ * One run of a Replay board as this seat reads it — exported because the session pad
+ * draws every run in the same terms the board's own page does.
+ */
+export function replayRun(outcome: BoardOutcome, run: DuplicateResult, me: PlayerId): BoardRun {
   return {
     contract: run.contract,
     honors: honorsOf(run.score?.deal ?? null, me),

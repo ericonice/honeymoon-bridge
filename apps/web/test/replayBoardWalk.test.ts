@@ -105,7 +105,7 @@ function playUntilABoardCloses(): number {
   for (let dealt = 0; dealt < 20; dealt += 1) {
     playOut();
     tapTable();
-    expect(screen.getByText("First play")).toBeTruthy();
+    expect(screen.getAllByRole("listitem").length).toBeGreaterThan(0);
     expect(openableBoards()).toEqual(closed());
     waiting += halfPlayed().length;
     if (closed().length > 0) {
