@@ -203,18 +203,23 @@ export function twoRunBoardAt(
 }
 
 /**
- * Whether the reveal after a deal shows the board's row from the pad — and with it,
- * whether that is the whole pause between deals.
+ * Whether the reveal after a deal is one screen — both hands laid together above what
+ * the second stage used to show — rather than two.
  *
- * True in Replay and a mirror, where a board is played twice and its row says
- * everything the deal's breakdown did and adds the other run. There the reveal is one
- * stage: the pad stays a tap away on the strip, and a second stage drawing the whole
- * pad would have spent a tap every deal to show boards nobody had just played.
+ * True in Replay, a mirror and Doop, where what follows the hands is about boards: the
+ * session's pad in the first two, the board just played and its traveller in Doop. The
+ * hands and that belong on one screen, so a tap goes on. False in a rubber, which keeps
+ * the deal's own breakdown and its second stage, since there the breakdown is what
+ * teaches above and below the line.
  *
  * One function because two places act on the answer — `PlayPhase` decides what the
  * reveal draws and whether a tap stages again, and `GameBoard` decides when the strip
- * may show the new score — and the strip must move exactly when the row does.
+ * may show the new score and whether the footer holds your hand — and they must agree.
  */
-export function revealShowsBoard(format: MatchFormat, standing: MatchStanding): boolean {
-  return standing.kind === "duplicate" || (format === "mirror" && standing.kind === "rubber");
+export function revealTogether(format: MatchFormat, standing: MatchStanding): boolean {
+  return (
+    standing.kind === "duplicate" ||
+    standing.kind === "field" ||
+    (format === "mirror" && standing.kind === "rubber")
+  );
 }

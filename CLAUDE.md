@@ -3086,6 +3086,13 @@ Both drop the 36px of headroom a playable hand keeps for a raised card (`Hand`'s
 can touch these, and that height is four-fifths of a board on the pad. The ordinary reveal keeps it,
 since there the face-up rows replace rows that had it and dropping it would shift the screen.
 
+**Doop has the same one screen now**: both hands together, and under them the board just played with
+its traveller — the page a second tap used to open. `revealShowsBoard` became `revealTogether`, since
+the rule is no longer "shows a board's row" but "the reveal is one screen", and only a rubber keeps two.
+The strip's hold releases at that screen in Doop as well, which means a placing can move when the
+board's field arrives — on the screen whose traveller explains the move, which is the condition the
+hold was written to meet.
+
 **What is being played moved from Settings to Home, and the test is not when a setting is read.** All
 of them are read once, when a match starts — the useful question is **how often the answer changes**.
 The format changes session to session; how hard it plays, which computer and the two dials beside them

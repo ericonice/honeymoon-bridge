@@ -120,12 +120,11 @@ function revealFinishedBoard(kept: boolean): void {
     }),
   );
 
-  // The last trick's hold and sweep, then the reveal's first stage, then the tap that
-  // asks for the pad — which is the stage the button is drawn in.
+  // The last trick's hold and sweep, and the reveal — which in Doop is one screen, the
+  // board's tabs under both hands, so no tap is needed to reach them.
   act(() => {
     vi.advanceTimersByTime(8000);
   });
-  tapTable();
 }
 
 /** `PlayPhase`'s own root, which is the element carrying the tap-to-continue. */

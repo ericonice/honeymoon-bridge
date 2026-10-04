@@ -19,7 +19,7 @@ import { CardBack, CardFace, CardSlot } from "./CardFace.js";
 import { CardFlight, centerIn, centerInFromRect } from "./CardFlight.js";
 import type { Flight } from "./CardFlight.js";
 import type { BoardReviewing } from "../game/boardReview.js";
-import { revealShowsBoard } from "../game/boardRuns.js";
+import { revealTogether } from "../game/boardRuns.js";
 import { FieldPad } from "./FieldPad.js";
 import { CARD_WIDTHS, Hand, MINI_MIN_STEP, spreadStep, useRowRoom } from "./Hand.js";
 import { Scorepad } from "./Scorepad.js";
@@ -651,8 +651,8 @@ export function PlayPhase({
       if (waitingToContinue) {
         return;
       }
-      // Replay and a mirror stage once — see `revealShowsBoard`.
-      if (matchDetail && !showingStanding && !revealShowsBoard(format, standing)) {
+      // Replay, a mirror and Doop stage once — see `revealTogether`.
+      if (matchDetail && !showingStanding && !revealTogether(format, standing)) {
         setShowingStanding(true);
         onShowingStandingChange?.(true);
         return;
@@ -694,19 +694,19 @@ export function PlayPhase({
   // their own copy of this branch. Computed unconditionally, since it is
   // cheap and only ever rendered once the reveal is actually showing.
   /**
-   * **A board played twice is revealed with the whole pad and both hands together.**
-   * In Replay and a mirror the board is the unit, so the moment a deal ends is the
-   * moment to see it beside every other board — its other run included — under the two
-   * hands that just played it. So this is the reveal's only stage there: their hand,
-   * yours directly beneath it rather than at the foot of the screen, and the pad below
-   * both, scrolling on its own so the hands stay put. A tap goes on.
+   * **Where the board is the unit, the reveal is one screen: both hands together, and
+   * the pad below them.** In Replay and a mirror that is the whole session, so the deal
+   * just ended is seen beside every other board, its other run included; in Doop it is
+   * the board just played and its traveller. Their hand, yours directly beneath it
+   * rather than at the foot of the screen, and the pad below both, scrolling on its own
+   * so the hands stay put. A tap goes on.
    *
    * The hands sit together because comparing them is the point, and the full width
    * between them was spent on nothing once the trick slots had cleared. A rubber keeps
    * its breakdown and its second stage, since there the breakdown teaches above and
-   * below the line; Doop's next stage is already the board itself.
+   * below the line.
    */
-  const together = revealShowsBoard(format, standing) && swept && revealedHands !== null;
+  const together = revealTogether(format, standing) && swept && revealedHands !== null;
   const latestRow = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (!together) {

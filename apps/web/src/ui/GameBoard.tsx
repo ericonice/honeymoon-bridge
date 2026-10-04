@@ -19,7 +19,7 @@ import { AchievementToast } from "./AchievementToast.js";
 import { AuctionPhase } from "./AuctionPhase.js";
 import type { BoardReviewing } from "../game/boardReview.js";
 import { reviewKeyOf, runReviewKey, useBoardReviews } from "../game/boardReview.js";
-import { RUN_NAMES, revealShowsBoard, twoRunBoardAt } from "../game/boardRuns.js";
+import { RUN_NAMES, revealTogether, twoRunBoardAt } from "../game/boardRuns.js";
 import { BoardReview } from "./BoardReview.js";
 import { BiddingOverlay } from "./BiddingOverlay.js";
 import { ClaimConfirm } from "./ClaimConfirm.js";
@@ -624,11 +624,12 @@ export function GameBoard({
    * moment when two surfaces disagree about the score.
    */
   //
-  // **In Replay and a mirror it releases as soon as the hands are**, because there the
-  // reveal itself draws the board's row and is the only stage — see `revealShowsBoard`.
-  // Holding past it would leave the strip on the old total under a row already showing
-  // the new one, which is the disagreement the hold exists to prevent.
-  const boardOnReveal = revealShowsBoard(session.format, session.standing);
+  // **Where the reveal is one screen it releases as soon as the hands are**, because
+  // there the pad is on that screen — see `revealTogether`. Holding past it would leave
+  // the strip on the old total over a pad already showing the new one, which is the
+  // disagreement the hold exists to prevent. In Doop that means the placing can move
+  // when the board's field arrives, on the screen whose traveller explains it.
+  const boardOnReveal = revealTogether(session.format, session.standing);
   const holdingStanding =
     revealedHands !== null &&
     phase === "play" &&
@@ -800,7 +801,7 @@ export function GameBoard({
           which is already exactly right: the hand is empty either way. */}
       {/* Withheld while a board played twice is revealed: there `PlayPhase` lays your
           thirteen directly under theirs, so the two can be compared together, and the
-          room this held is what the pad below them scrolls in. See `revealShowsBoard`. */}
+          room this held is what the pad below them scrolls in. See `revealTogether`. */}
       {phase === "complete" || (boardOnReveal && showingRevealedHands) ? null : (
         <footer className="hand-footer border-t border-white/10 pt-1">
           {footerShowsCards ? (

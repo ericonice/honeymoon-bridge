@@ -492,7 +492,7 @@ export function SettingsOverlay({
           />
           <Toggle
             label="Show the match score after each hand"
-            description="In a rubber or a Doop session, once you have seen a finished hand's own score, a further tap shows the match or session standing before going on to the next deal — the same figure the Score button opens the rest of the time. Off skips straight to the next deal. Replay and Mirror always go straight on: the board's own row is already under the hands, and the Score button opens the rest whenever you want it."
+            description="In a rubber, once you have seen a finished hand's own score, a further tap shows the scorepad before going on to the next deal — the same pad the Score button opens the rest of the time. Off skips straight to the next deal. Replay, Mirror and Doop always go straight on: the pad is already under the hands, and the Score button opens it whenever you want."
             on={matchDetail}
             onChange={onMatchDetailChange}
           />
