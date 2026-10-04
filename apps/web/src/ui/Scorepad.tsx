@@ -1,8 +1,10 @@
 import { totalScore } from "@hb/engine";
 import type { MatchFormat, Pair, PlayerId, PlayerView, RubberState } from "@hb/engine";
 import { matchNoun } from "../game/labels.js";
+import { mirrorBoardAt } from "../game/mirrorBoards.js";
 import type { DealRecord } from "../game/session.js";
 import { ContractText } from "./CardText.js";
+import { ChevronRightIcon } from "./icons.js";
 import { dealResultText, resultMark } from "./ScoreRows.js";
 
 export interface ScorepadProps {
@@ -12,6 +14,11 @@ export interface ScorepadProps {
    */
   readonly format: MatchFormat;
   readonly history: readonly DealRecord[];
+  /**
+   * Opens a mirror's board on its own page. Rows offer it only once `mirrorBoardAt`
+   * says the board will not come back; absent, no row offers anything.
+   */
+  readonly onOpenBoard?: (at: number) => void;
   readonly opponentName: string;
   /** What the earlier game came to, bonus included. Null unless there is one. */
   readonly previousPoints: Pair<number> | null;
@@ -267,6 +274,62 @@ function GameCell({
   );
 }
 
+/** The chevron's column and the gap before it, which a divider has to allow for. */
+const TRAIL = "1.375rem";
+
+/** The chevron's column on a row that has none, so every row's cells stay one width. */
+function Trail({ shown }: { readonly shown: boolean }): React.JSX.Element | null {
+  return shown ? <span className="w-3.5 shrink-0" aria-hidden="true" /> : null;
+}
+
+/**
+ * One deal's row: its number and a cell per half, and a way into the board when there
+ * is one.
+ *
+ * **A real button when it opens**, with a chevron, which is how a Doop row says the
+ * same thing — a row that drills in and does not look like it is a row nobody taps.
+ * The chevron's column is held open on rows that do not open yet, since a mirror's
+ * rows start opening halfway through and cells that narrowed then would move every
+ * figure on the pad.
+ */
+function DealRow({
+  children,
+  index,
+  open,
+  reserve,
+}: {
+  readonly children: React.ReactNode;
+  readonly index: number;
+  readonly open: (() => void) | null;
+  readonly reserve: boolean;
+}): React.JSX.Element {
+  const contents = (
+    <>
+      <span className="w-4 shrink-0 text-xs text-white/35 tabular-nums">{index + 1}</span>
+      <span className="flex min-w-0 flex-1 gap-4">{children}</span>
+    </>
+  );
+  if (open === null) {
+    return (
+      <div className="flex items-baseline gap-2 py-0.5">
+        {contents}
+        <Trail shown={reserve} />
+      </div>
+    );
+  }
+  return (
+    <button
+      type="button"
+      aria-label={`Board ${index + 1}`}
+      className="flex w-full items-baseline gap-2 py-0.5 text-left"
+      onClick={open}
+    >
+      {contents}
+      <ChevronRightIcon className="h-3.5 w-3.5 shrink-0 self-center text-white/30" />
+    </button>
+  );
+}
+
 /** A game's deals and what it finally came to, which are not the same sum. */
 interface GameColumn {
   readonly deals: readonly DealRecord[];
@@ -295,11 +358,17 @@ interface GameColumn {
  */
 function TwoGames({
   first,
+  openable,
   opponentName,
   second,
   view,
 }: {
   readonly first: GameColumn;
+  /**
+   * Which rows open onto their board, or null where none ever can — a return match,
+   * whose earlier boards this device kept nothing of.
+   */
+  readonly openable: { has(at: number): boolean; open(at: number): void } | null;
   readonly opponentName: string;
   readonly second: GameColumn;
   readonly view: PlayerView;
@@ -365,7 +434,12 @@ function TwoGames({
           // the gap between them pushes both outward by the same amount and the
           // middle never moves. Spelled out rather than eyeballed, because a rule
           // that is nearly between two columns reads as belonging to one of them.
-          style={{ left: "calc(1.5rem + (100% - 1.5rem) / 2)" }}
+          //
+          // A mirror also reserves the chevron's column at the right edge, on every row
+          // whether or not that row opens, so the cells keep one width all match.
+          style={{
+            left: `calc(1.5rem + (100% - 1.5rem - ${openable === null ? "0rem" : TRAIL}) / 2)`,
+          }}
         />
         <div className="flex items-baseline gap-2 pb-1 text-xs text-white/45">
           <span className="w-4 shrink-0" aria-hidden="true" />
@@ -373,6 +447,7 @@ function TwoGames({
             <span className="min-w-0 flex-1">First half</span>
             <span className="min-w-0 flex-1">Second half</span>
           </span>
+          <Trail shown={openable !== null} />
         </div>
 
       {rows === 0 ? (
@@ -386,15 +461,20 @@ function TwoGames({
 
           return (
             <div key={index}>
-              <div className="flex items-baseline gap-2 py-0.5">
-                <span className="w-4 shrink-0 text-xs text-white/35 tabular-nums">
-                  {index + 1}
-                </span>
-                <span className="flex min-w-0 flex-1 gap-4">
-                  <GameCell record={first.deals[index]} view={view} />
-                  <GameCell record={second.deals[index]} view={view} />
-                </span>
-              </div>
+              <DealRow
+                index={index}
+                open={
+                  openable?.has(index) === true
+                    ? () => {
+                        openable.open(index);
+                      }
+                    : null
+                }
+                reserve={openable !== null}
+              >
+                <GameCell record={first.deals[index]} view={view} />
+                <GameCell record={second.deals[index]} view={view} />
+              </DealRow>
               {/* Under the deal it belongs to, with the figure in the column that paid
                   it, and only on the deals that did — about one in five. Named rather
                   than marked: a dot or an "h" is cheaper in width and is a key the
@@ -412,6 +492,7 @@ function TwoGames({
                       {paid[1] === null ? "" : `honors ${signed(paid[1])}`}
                     </span>
                   </span>
+                  <Trail shown={openable !== null} />
                 </div>
               )}
 
@@ -437,6 +518,7 @@ function TwoGames({
                       </span>
                     ))}
                   </span>
+                  <Trail shown={openable !== null} />
                 </div>
               ) : null}
             </div>
@@ -453,6 +535,7 @@ function TwoGames({
           <span className="min-w-0 flex-1 text-right tabular-nums">{foot(first)}</span>
           <span className="min-w-0 flex-1 text-right tabular-nums">{foot(second)}</span>
         </span>
+        <Trail shown={openable !== null} />
       </div>
 
       </div>
@@ -474,6 +557,7 @@ function TwoGames({
 export function Scorepad({
   format,
   history,
+  onOpenBoard,
   opponentName,
   previous,
   previousPoints,
@@ -487,12 +571,21 @@ export function Scorepad({
     // Which deals belong to which column flips at half time: during the first game the
     // deals in hand *are* the first game, and only afterwards do they become the second.
     const inSecond = previousPoints !== null;
+    const standing = { history, kind: "rubber", previous, previousPoints, rubber } as const;
     return (
       <TwoGames
         first={{
           deals: inSecond ? previous : history,
           total: inSecond ? previousPoints : totalScore(rubber),
         }}
+        openable={
+          format !== "mirror" || onOpenBoard === undefined
+            ? null
+            : {
+                has: (at) => mirrorBoardAt(format, standing, at) !== null,
+                open: onOpenBoard,
+              }
+        }
         opponentName={opponentName}
         second={{ deals: inSecond ? history : [], total: inSecond ? totalScore(rubber) : null }}
         view={view}

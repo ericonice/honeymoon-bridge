@@ -696,6 +696,7 @@ export function PlayPhase({
       <Scorepad
         format={format}
         history={standing.history}
+        onOpenBoard={reviews.open}
         opponentName={opponentName}
         previous={standing.previous}
         previousPoints={standing.previousPoints}

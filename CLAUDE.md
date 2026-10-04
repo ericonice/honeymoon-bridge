@@ -2354,6 +2354,19 @@ half of the screen and the least often wanted.
 `PlayerView` because remembering what you threw is part of the game, and this would have been the back
 door to a decision taken at the front.
 
+**A mirror has the same page now, opened only once a board will not be dealt again.** The opponent's
+hand on a first-half board is thirteen cards picked from the stream this seat is about to be offered,
+so looking it up before the replay would be exact recall of your own coming offers — which the
+computer's board memory structurally cannot give it, and which the mirror's rating assumes nobody has.
+`mirrorBoardAt` is the rule and both the pad's rows and the page ask it: nothing in the first half, a
+board once its replay is played, everything when the match ends. The page is two lines — each half's
+contract, who bought it, the result, `vul` and honors chips, the net — and a tab per half for the
+auction and both hands, which is where the like-for-like comparison the two-game pad gave up on can
+finally be drawn honestly: the hands carry names. Filed by position (`mirror:half:deal`) since no seed
+reaches a client, so the first deal of a new pair clears the last pair's — otherwise a passed-out board
+3 would open onto the previous pair's board 3. `test/mirrorBoardWalk.test.ts` drives a real pair and
+was checked by removing the gate and the filing in turn.
+
 **A test here was vacuous and reverting the fix is what found it, for the fifth time in this file.** The
 hook guarded on `view.phase === "complete"` *and* on `finishedHandsFor`, and the second implies the
 first — thirteen completed tricks is what completes a deal. So the test aimed at the phase guard passed

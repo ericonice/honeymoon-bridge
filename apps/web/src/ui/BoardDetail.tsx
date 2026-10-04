@@ -1,5 +1,5 @@
 import { boardPercentageOf, honorsOn, netFor } from "@hb/engine";
-import type { Card, FieldResult, PlayerId } from "@hb/engine";
+import type { Card, Contract, FieldResult, PlayerId } from "@hb/engine";
 import { useState } from "react";
 import type { BoardReview as Review } from "../game/boardReview.js";
 import { AuctionRecord, ContractLine } from "./AuctionRecord.js";
@@ -139,36 +139,64 @@ export function BoardDetail({
           )}
         </>
       ) : (
-        <>
-          <div>
-            <Caption>The bidding</Caption>
-            <AuctionRecord auction={review.auction} me={me} opponentName={opponentName}>
-              {contract === null ? null : (
-                <ContractLine contract={contract} me={me} opponentName={opponentName} />
-              )}
-            </AuctionRecord>
-          </div>
-
-          <div>
-            <Caption>The hands</Caption>
-            {/* Their row above yours, which is where the two have sat on every
-                screen that draws both — the table's own geometry rather than a
-                choice made again here. */}
-            <p className="pb-1 text-xs text-white/55">{opponentName}</p>
-            <HandRow cards={review.hands[me === 0 ? 1 : 0]} />
-            <p className="pt-3 pb-1 text-xs text-white/55">You</p>
-            <HandRow cards={review.hands[me]} />
-          </div>
-
-          {/* The tricks as a count rather than trick by trick. Thirteen pairs of
-              cards is the expensive half of this screen and the least often wanted:
-              what a board turns on is what was bid and what was held. */}
-          <p className="text-xs text-white/35">
-            {result.tricks[me]} tricks to you, {result.tricks[me === 0 ? 1 : 0]} to {opponentName}.
-          </p>
-        </>
+        <PlayedDeal
+          contract={contract}
+          me={me}
+          opponentName={opponentName}
+          review={review}
+        />
       )}
     </div>
+  );
+}
+
+/**
+ * What was bid and what was held on one deal: the auction above both hands, and the
+ * tricks as a count.
+ *
+ * Its own component because two pages draw it — a Doop board's "deal" tab, and either
+ * half of a mirror's board.
+ */
+export function PlayedDeal({
+  contract,
+  me,
+  opponentName,
+  review,
+}: {
+  readonly contract: Contract | null;
+  readonly me: PlayerId;
+  readonly opponentName: string;
+  readonly review: Review;
+}): React.JSX.Element {
+  return (
+    <>
+      <div>
+        <Caption>The bidding</Caption>
+        <AuctionRecord auction={review.auction} me={me} opponentName={opponentName}>
+          {contract === null ? null : (
+            <ContractLine contract={contract} me={me} opponentName={opponentName} />
+          )}
+        </AuctionRecord>
+      </div>
+
+      <div>
+        <Caption>The hands</Caption>
+        {/* Their row above yours, which is where the two have sat on every
+            screen that draws both — the table's own geometry rather than a
+            choice made again here. */}
+        <p className="pb-1 text-xs text-white/55">{opponentName}</p>
+        <HandRow cards={review.hands[me === 0 ? 1 : 0]} />
+        <p className="pt-3 pb-1 text-xs text-white/55">You</p>
+        <HandRow cards={review.hands[me]} />
+      </div>
+
+      {/* The tricks as a count rather than trick by trick. Thirteen pairs of
+          cards is the expensive half of this screen and the least often wanted:
+          what a board turns on is what was bid and what was held. */}
+      <p className="text-xs text-white/35">
+        {review.tricks[me]} tricks to you, {review.tricks[me === 0 ? 1 : 0]} to {opponentName}.
+      </p>
+    </>
   );
 }
 

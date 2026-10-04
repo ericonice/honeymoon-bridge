@@ -167,6 +167,7 @@ export function DealComplete({
       <Scorepad
         format={format}
         history={standing.history}
+        onOpenBoard={reviews.open}
         opponentName={opponentName}
         previous={standing.previous}
         previousPoints={standing.previousPoints}

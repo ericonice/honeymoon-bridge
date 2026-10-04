@@ -61,13 +61,27 @@ export function reviewKeyOf(board: FieldBoard, me: PlayerId): string {
 }
 
 /**
+ * Where a mirror's deal is filed: which half, and which deal of it.
+ *
+ * Not a seed, because a seed never reaches a client — and a position is enough, since
+ * the second half replays the first's boards in order, so deal `at` of either half is
+ * one board. Prefixed so it can never meet a Doop key in the same map.
+ */
+export function mirrorReviewKey(half: 1 | 2, at: number): string {
+  return `mirror:${half}:${at}`;
+}
+
+/**
  * Keeps every board of this sitting that can be looked back at.
  *
  * **Doop is the one format where this costs nothing**, and that is the rule rather
  * than a fact about this screen: a board here is played once, and `fieldBoardsFor`
  * excludes seeds met in earlier sessions, so nothing learnt from looking back can be
- * spent on a board still to come. In Replay, a mirror or a return match the same
- * facility would hand over the second run, so it is not offered there.
+ * spent on a board still to come. In Replay and a return match the same facility
+ * would hand over the second run, so it is not offered there. **A mirror files every
+ * deal but opens a board only once it will not come back** — see `mirrorBoardAt`,
+ * which is where that is decided; keeping a first-half deal is harmless, looking at it
+ * early is not.
  *
  * Filed at the moment a board is complete, which is the only moment the hands exist
  * to be filed — the reveal shows them and the next deal replaces the state they came
@@ -93,6 +107,39 @@ export function reviewKeyOf(board: FieldBoard, me: PlayerId): string {
  * pad is a modal nested in whatever happens to be around it. Owned at the top it is a
  * sibling of every other overlay, which is what all of them already are.
  */
+/**
+ * Files the mirror deal just finished, if it can be.
+ *
+ * **A position is only an identity within one pair**, so the first deal of a fresh
+ * pair clears what the last one filed. Without it a new pair's board 3, passed out
+ * and so never filed, would open onto the previous pair's board 3 — hands and an
+ * auction from a different deal under this one's contract. Nothing of the new pair can
+ * have been filed by then, so clearing loses nothing.
+ */
+function fileMirrorDeal(
+  kept: Map<string, BoardReview>,
+  standing: Extract<GameSession["standing"], { kind: "rubber" }>,
+  view: GameSession["view"],
+): void {
+  const half = standing.previousPoints === null ? 1 : 2;
+  if (half === 1 && standing.history.length === 0) {
+    for (const key of [...kept.keys()]) {
+      if (key.startsWith("mirror:")) {
+        kept.delete(key);
+      }
+    }
+    return;
+  }
+  const key = mirrorReviewKey(half, standing.history.length - 1);
+  if (kept.has(key)) {
+    return;
+  }
+  const hands = finishedHandsFor(view);
+  if (hands !== null) {
+    kept.set(key, { auction: view.auction, hands, tricks: view.tricksWon });
+  }
+}
+
 export function useBoardReviews(session: GameSession): {
   /** What to hand a pad. */
   readonly reviewing: BoardReviewing;
@@ -103,6 +150,10 @@ export function useBoardReviews(session: GameSession): {
   const kept = useRef<Map<string, BoardReview>>(new Map());
   const [showing, setShowing] = useState<number | null>(null);
   const { standing, view } = session;
+
+  if (standing.kind === "rubber" && session.format === "mirror") {
+    fileMirrorDeal(kept.current, standing, view);
+  }
 
   if (standing.kind === "field") {
     const played = standing.summary.results[standing.summary.results.length - 1];

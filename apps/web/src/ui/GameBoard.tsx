@@ -18,7 +18,8 @@ import { useWakeLock } from "../game/wakeLock.js";
 import { AchievementToast } from "./AchievementToast.js";
 import { AuctionPhase } from "./AuctionPhase.js";
 import type { BoardReviewing } from "../game/boardReview.js";
-import { reviewKeyOf, useBoardReviews } from "../game/boardReview.js";
+import { mirrorReviewKey, reviewKeyOf, useBoardReviews } from "../game/boardReview.js";
+import { mirrorBoardAt } from "../game/mirrorBoards.js";
 import { BoardReview } from "./BoardReview.js";
 import { BiddingOverlay } from "./BiddingOverlay.js";
 import { ClaimConfirm } from "./ClaimConfirm.js";
@@ -31,6 +32,7 @@ import { DrawPhase } from "./DrawPhase.js";
 import { HAND_HEIGHT, Hand } from "./Hand.js";
 import { LastTrickOverlay } from "./LastTrickOverlay.js";
 import { LeaveConfirm } from "./LeaveConfirm.js";
+import { MirrorBoardPage } from "./MirrorBoardPage.js";
 import { OpponentPeek } from "./OpponentPeek.js";
 import { PlayPhase } from "./PlayPhase.js";
 import { PlayToolbar } from "./PlayToolbar.js";
@@ -533,7 +535,8 @@ export function GameBoard({
   const handsSettled = useHandsSettled(view);
   // Every board of this sitting that can be looked at again — see `useBoardReviews`
   // for why the client keeps this rather than the wire carrying it. Empty in every
-  // format but Doop, where the question does not arise.
+  // format but Doop and a mirror — and a mirror's boards open only once they will not
+  // come back, which `mirrorBoardAt` decides.
   //
   // **Drawn here rather than by the pad that offers it**, because a pad appears in
   // three places — inside the Score overlay, inside `DealComplete`, and inside the
@@ -561,6 +564,11 @@ export function GameBoard({
     reviewedSummary === null || reviewingBoard === null
       ? null
       : (reviewedSummary.results[reviewingBoard] ?? null);
+  // A mirror's board, resolved by the same function the pad's rows ask — see
+  // `mirrorBoardAt` — so a row that offers a board and a page that declines it
+  // cannot both happen.
+  const mirrorBoard =
+    reviewingBoard === null ? null : mirrorBoardAt(session.format, session.standing, reviewingBoard);
   // `PlayPhase` unmounts the instant the shown phase leaves "play" — into
   // `DealComplete` on a match or half finishing, or straight into the next
   // deal's draw or auction — and an unmount fires none of its own effects, so
@@ -844,6 +852,22 @@ export function GameBoard({
           opponentName={session.opponentName}
           result={reviewedBoard}
           reviews={reviews}
+          onBack={closeReview}
+        />
+      )}
+
+      {mirrorBoard === null || reviewingBoard === null ? null : (
+        <MirrorBoardPage
+          // Keyed on the board so another one opens on its first half again.
+          key={reviewingBoard}
+          at={reviewingBoard}
+          board={mirrorBoard}
+          me={view.me}
+          opponentName={session.opponentName}
+          reviews={{
+            first: reviews.kept.get(mirrorReviewKey(1, reviewingBoard)) ?? null,
+            second: reviews.kept.get(mirrorReviewKey(2, reviewingBoard)) ?? null,
+          }}
           onBack={closeReview}
         />
       )}
