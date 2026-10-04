@@ -3093,6 +3093,10 @@ The strip's hold releases at that screen in Doop as well, which means a placing 
 board's field arrives — on the screen whose traveller explains the move, which is the condition the
 hold was written to meet.
 
+**And Doop's one screen is the board page without the hands above it.** Its "deal" tab already lays
+out both hands with the bidding, so the hands on top were drawn twice and took the room the traveller
+needed. Replay and a mirror keep them, since their pad has no hands of its own.
+
 **What is being played moved from Settings to Home, and the test is not when a setting is read.** All
 of them are read once, when a match starts — the useful question is **how often the answer changes**.
 The format changes session to session; how hard it plays, which computer and the two dials beside them

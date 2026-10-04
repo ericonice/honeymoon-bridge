@@ -707,6 +707,11 @@ export function PlayPhase({
    * below the line.
    */
   const together = revealTogether(format, standing) && swept && revealedHands !== null;
+  // **Doop's one screen is the board page alone, without the hands above it.** Its
+  // "deal" tab already lays out both hands with the bidding, so drawing them again on
+  // top only took the room the traveller needed. Replay's and a mirror's pad has no
+  // hands of its own, so there they stay.
+  const handsTogether = together && standing.kind !== "field";
   const latestRow = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (!together) {
@@ -768,7 +773,7 @@ export function PlayPhase({
           Withheld once a tap has asked to see the match instead: neither hand
           is still what the screen is about, and both were only narrowing the
           room the pad had to show it in. */}
-      {showingStanding ? null : (
+      {showingStanding || (together && !handsTogether) ? null : (
         <>
           <OpponentHand
             count={view.handSizes[view.opponent]}
@@ -797,7 +802,7 @@ export function PlayPhase({
       {/* Yours, directly under theirs — `GameBoard` withholds the footer that holds it
           the rest of the time, so it is drawn once. Each hand is followed by its own
           label, theirs and then yours. */}
-      {together && revealedHands !== null ? (
+      {handsTogether && revealedHands !== null ? (
         <>
           <div className="w-full">
             <Hand
@@ -857,7 +862,9 @@ export function PlayPhase({
           always had, and are siblings of this div rather than inside it. */}
       <div
         className={`flex w-full flex-col items-center gap-2 px-5 ${
-          together ? "min-h-0 flex-1 border-t border-white/10 pt-2 pb-3" : "min-h-10 justify-center"
+          together
+            ? `min-h-0 flex-1 pb-3 ${handsTogether ? "border-t border-white/10 pt-2" : ""}`
+            : "min-h-10 justify-center"
         }`}
       >
         {!swept || revealedHands === null || dealScore === null ? (

@@ -136,19 +136,28 @@ function playFirstBoardAndMoveOn(): void {
 
 describe("a Doop board on the real screen", () => {
   /**
-   * The reveal is one screen in Doop too: both hands laid together, and under them the
-   * board just played with its traveller — what used to be a tap away. A tap goes on.
+   * The reveal is one screen in Doop, and it is the board page alone: the hands are on
+   * its "deal" tab, so they are not drawn again above it. A tap goes on.
    */
-  it("reveals both hands together above the board just played, and one tap goes on", () => {
+  it("reveals the board just played on its own, with the hands a tab away", () => {
     renderBoard({ fieldBoards: BOARDS, format: "field", seat: ME, seed: 1 });
     playOut();
     settle(8000);
 
-    expect(document.querySelectorAll(".card-face")).toHaveLength(26);
+    // No hand on the table and none in the footer: the field tab is what shows.
+    expect(document.querySelectorAll(".card-face")).toHaveLength(0);
     expect(document.querySelector("footer")).toBeNull();
-    // The board's own page, drawn under the hands rather than after a tap.
     expect(screen.getByRole("button", { name: "The field" })).toBeTruthy();
     expect(screen.queryByText("Contract")).toBeNull();
+
+    // Both hands are on the deal tab — the reason they need not be above it.
+    act(() => {
+      screen.getByRole("button", { name: "The deal" }).click();
+    });
+    expect(document.querySelectorAll(".card-face")).toHaveLength(26);
+    act(() => {
+      screen.getByRole("button", { name: "The field" }).click();
+    });
 
     tapTable();
     settle(4000);
