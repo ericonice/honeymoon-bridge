@@ -3028,8 +3028,15 @@ The columns argued that two adjacent figures state a sum more plainly than a num
 do not, because a pad whose rows end on a verdict is scanned and one whose rows end on raw material is
 read. Half-width cells also had no room for vulnerability, which Replay prescribes per board and which
 explains more of a figure than anything. The verdict is in IMPs under IMPs, which retired the separate
-IMPs column; the per-pass comparison survived as a small line under the session total. An unplayed
-board is one faint "to come" line rather than a blank full-height row.
+IMPs column; the per-pass comparison survived as a small line under the session total.
+
+**Both lines are drawn from the first deal and both are labelled, `1st` and `2nd`** — an unplayed run
+says "to come" on the line it will take, so the pad is the session's whole shape from the start. The
+board's name went onto a line of its own above its runs, which is what paid for holding both chips'
+room on every line: with the number in a column beside them and the labels written out in full, the
+contract had about thirty pixels and `+3` clipped to `+`. Checked by rendering the pad to static HTML
+against the built CSS and screenshotting it in headless Chrome at 390px, which is quicker than a phone
+for a question about widths.
 
 **What is being played moved from Settings to Home, and the test is not when a setting is read.** All
 of them are read once, when a match starts — the useful question is **how often the answer changes**.

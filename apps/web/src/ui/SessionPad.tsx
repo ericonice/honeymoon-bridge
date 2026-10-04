@@ -31,10 +31,10 @@ import { ChevronRightIcon } from "./icons.js";
  * board against how you did when it came back — is the order within each row and the
  * two subtotals under the total.
  *
- * **Every board is on the pad from the first deal**, so a session's length is visible
- * without counting, but an unplayed one is a single faint line rather than a blank row
- * of full height. A board with one run in says its replay is still to come, which is
- * also why it does not open: see `replayBoardAt`.
+ * **Every board is on the pad from the first deal, both lines of it**, so a session's
+ * length and shape are there without counting and nothing grows as it fills in. A run
+ * not yet played says "to come" on its own line, which is also why its board does not
+ * open: see `replayBoardAt`.
  */
 export function SessionPad({
   onOpenBoard,
@@ -107,8 +107,19 @@ export function SessionPad({
 }
 
 /**
- * One board: its runs stacked, its verdict at the right edge, and the way in once it
- * is settled.
+ * One board: both its runs, labelled, its verdict at the right edge, and the way in
+ * once it is settled.
+ *
+ * **Both lines from the first deal**, played or not, so the pad is the session's whole
+ * shape from the start and nothing grows as it fills in — a run not yet played says
+ * "to come" on the line it will take. And **both lines labelled**, `1st` and `2nd`:
+ * the comparison between them is what a Replay board is, and a pad that left one of
+ * them to be inferred from the order made the reader carry the convention. Plain text
+ * rather than chips, because a chip marks what might not apply and every line has one.
+ * **The board is named on a line of its own above them**, rather than in a column
+ * beside them: a column spanning both lines cost every line its width, which is what
+ * the contract and the chips needed, and on its own line there is room to say "Board 3"
+ * in full — it is naming the thing now, not labelling a row.
  *
  * A real `button` when it opens, with a chevron, the way a Doop row is; the chevron's
  * column is held on every other row, so verdicts line up down the edge whether or not
@@ -128,19 +139,6 @@ function BoardRow({
   readonly open: (() => void) | null;
   readonly view: PlayerView;
 }): React.JSX.Element {
-  const label = (
-    <span className="w-9 shrink-0 text-xs text-white/45 tabular-nums">Bd {board.board + 1}</span>
-  );
-
-  if (board.played.length === 0) {
-    return (
-      <div className="flex items-baseline gap-2 py-1.5">
-        {label}
-        <span className="text-xs text-white/30">to come</span>
-      </div>
-    );
-  }
-
   const first = board.played.find((one) => !one.replay) ?? null;
   const second = board.played.find((one) => one.replay) ?? null;
   const margin = board.margin === null ? null : marginTo(board, view.me);
@@ -148,50 +146,66 @@ function BoardRow({
 
   const contents = (
     <>
-      {label}
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <RunLine board={board} highlight={lastCompleted === false} run={first} view={view} />
-        {second === null ? (
-          <span className="pl-[2.625rem] text-xs text-white/30">replay to come</span>
+      <span className="text-xs text-white/45 tabular-nums">Board {board.board + 1}</span>
+      <span className="flex items-center gap-2">
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <RunLine
+            board={board}
+            highlight={lastCompleted === false}
+            label="1st"
+            run={first}
+            view={view}
+          />
+          <RunLine
+            board={board}
+            highlight={lastCompleted === true}
+            label="2nd"
+            run={second}
+            view={view}
+          />
+        </span>
+        <span
+          data-verdict
+          className={`w-11 shrink-0 text-right tabular-nums ${
+            margin === null ? "text-white/30" : "font-semibold"
+          }`}
+        >
+          {verdict}
+        </span>
+        {open === null ? (
+          <span className="w-3.5 shrink-0" aria-hidden="true" />
         ) : (
-          <RunLine board={board} highlight={lastCompleted === true} run={second} view={view} />
+          <ChevronRightIcon className="h-3.5 w-3.5 shrink-0 text-white/30" />
         )}
-      </span>
-      <span
-        data-verdict
-        className={`w-12 shrink-0 self-center text-right tabular-nums ${
-          margin === null ? "text-white/30" : "font-semibold"
-        }`}
-      >
-        {verdict}
       </span>
     </>
   );
 
   if (open === null) {
-    return (
-      <div className="flex items-baseline gap-2 py-1.5">
-        {contents}
-        <span className="w-3.5 shrink-0" aria-hidden="true" />
-      </div>
-    );
+    return <div className="flex flex-col gap-0.5 py-1.5">{contents}</div>;
   }
   return (
     <button
       type="button"
       aria-label={`Board ${board.board + 1}`}
-      className="flex w-full items-baseline gap-2 py-1.5 text-left"
+      className="flex w-full flex-col gap-0.5 py-1.5 text-left"
       onClick={open}
     >
       {contents}
-      <ChevronRightIcon className="h-3.5 w-3.5 shrink-0 self-center text-white/30" />
     </button>
   );
 }
 
 /**
- * One run in a line, in a Doop row's vocabulary: who bought it, the contract and how it
- * went, the chips, and what it paid you.
+ * One run in a line: which run it is, then a Doop row's vocabulary — who bought it, the
+ * contract and how it went, the chips, and what it paid you. A run not yet played keeps
+ * its line and says so.
+ *
+ * **Both chips' room is held**, as on a Doop row, so `vul` and honors each land in one
+ * column down the whole pad. That is what the run labels are short for, and why the
+ * board's name has a line of its own: with `first` and `replay` written out and the
+ * board number in a column beside them, reserving both chips left about thirty pixels
+ * for the contract — enough to clip `+3` to `+`.
  *
  * `highlight` marks the run that just finished, so the eye lands on the line it filled
  * in — see `DuplicateSummary.lastCompleted`'s own doc for why naming it is not a leak.
@@ -199,27 +213,42 @@ function BoardRow({
 function RunLine({
   board,
   highlight,
+  label,
   run,
   view,
 }: {
   readonly board: BoardOutcome;
   readonly highlight: boolean;
+  readonly label: string;
   readonly run: DuplicateResult | null;
   readonly view: PlayerView;
-}): React.JSX.Element | null {
+}): React.JSX.Element {
+  const lead = <span className="w-5 shrink-0 text-[0.65rem] text-white/40">{label}</span>;
+
   if (run === null) {
-    return null;
+    return (
+      <span data-run={label} className="flex min-w-0 items-baseline gap-1.5">
+        {lead}
+        <span className="text-xs text-white/30">to come</span>
+      </span>
+    );
   }
+
   const said: BoardRun = replayRun(board, run, view.me);
   const { contract } = said;
+  const tags =
+    contract === null
+      ? []
+      : contractTags({ honors: said.honors, vulnerable: said.vulnerable[contract.declarer] });
 
   return (
     <span
-      data-run={run.replay ? "replay" : "first"}
+      data-run={label}
       className={`flex min-w-0 items-baseline gap-1.5 ${highlight ? "-mx-1 rounded bg-amber-300/10 px-1" : ""}`}
     >
+      {lead}
       {contract === null ? (
-        <span className="min-w-0 flex-1 pl-[2.625rem] text-xs text-white/45">passed out</span>
+        <span className="min-w-0 flex-1 text-xs text-white/45">passed out</span>
       ) : (
         <>
           <Declarer name={contract.declarer === view.me ? "us" : "them"} />
@@ -228,13 +257,7 @@ function RunLine({
             <span className="text-xs text-white/45">{resultOf(contract, said.tricks)}</span>
           </span>
           <span className="flex shrink-0 items-baseline gap-1">
-            <Tags
-              reserve
-              tags={contractTags({
-                honors: said.honors,
-                vulnerable: said.vulnerable[contract.declarer],
-              })}
-            />
+            <Tags reserve tags={tags} />
           </span>
         </>
       )}

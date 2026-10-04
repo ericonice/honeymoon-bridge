@@ -142,14 +142,14 @@ function verdicts(): string[] {
 
 describe("a session's scorepad", () => {
   /**
-   * Every board is on the pad from the first deal, so the session's length shows
-   * without counting — but as one faint line, not a full-height blank row.
+   * Every board is on the pad from the first deal with both its lines, so the session's
+   * whole shape is there from the start and nothing grows as it fills in.
    */
-  it("shows every board before anything has been played, each as still to come", () => {
+  it("shows every board in full before anything has been played, each run still to come", () => {
     show(summaryOf([board(), board({ board: 1 })], [0, 0]));
     expect(screen.getAllByRole("listitem").map((row) => said(row))).toEqual([
-      "Bd 1 to come",
-      "Bd 2 to come",
+      "Board 1 1st to come 2nd to come —",
+      "Board 2 1st to come 2nd to come —",
     ]);
   });
 
@@ -167,8 +167,7 @@ describe("a session's scorepad", () => {
   it("shows a run as soon as it is played, with the board's verdict still open", () => {
     show(summaryOf([board({ played: [run({ points: 420 })] })], [0, 0]));
 
-    expect(runLines()).toEqual(["us 4♥ = +420"]);
-    expect(text()).toContain("replay to come");
+    expect(runLines()).toEqual(["1st us 4♥ = +420", "2nd to come"]);
     expect(verdicts()).toEqual(["—"]);
   });
 
@@ -201,7 +200,7 @@ describe("a session's scorepad", () => {
       ),
     );
 
-    expect(runLines()).toEqual(["us 4♥ = +420", "them 3♥ = −170"]);
+    expect(runLines()).toEqual(["1st us 4♥ = +420", "2nd them 3♥ = −170"]);
     expect(verdicts()).toEqual(["+250"]);
   });
 
@@ -217,7 +216,7 @@ describe("a session's scorepad", () => {
         [0, 0],
       ),
     );
-    expect(runLines()).toEqual(["us 4♥ = vul +620"]);
+    expect(runLines()).toEqual(["1st to come", "2nd to come", "1st us 4♥ = vul +620", "2nd to come"]);
   });
 
   /**
@@ -265,14 +264,14 @@ describe("a session's scorepad", () => {
       ),
     );
 
-    expect(runLines()).toEqual(["us 4♥ = +140", "us 4♥ = −140"]);
+    expect(runLines()).toEqual(["1st us 4♥ = +140", "2nd us 4♥ = −140"]);
     expect(verdicts()).toEqual(["0"]);
   });
 
   it("names a passed-out run rather than leaving its line blank", () => {
     show(summaryOf([board({ played: [run({ contract: null, points: 0 })] })], [0, 0]));
     // Said in words, because an empty line has one meaning here and this is not it.
-    expect(runLines()).toEqual(["passed out 0"]);
+    expect(runLines()).toEqual(["1st passed out 0", "2nd to come"]);
   });
 
   /**
@@ -341,7 +340,7 @@ describe("a session's scorepad", () => {
     });
 
     const marked = [...document.querySelectorAll('[class*="bg-amber-300/10"]')].map(said);
-    expect(marked).toEqual(["us 4♠ = vul +90"]);
+    expect(marked).toEqual(["1st us 4♠ = vul +90"]);
   });
 
   it("marks nothing when nothing has completed yet", () => {
