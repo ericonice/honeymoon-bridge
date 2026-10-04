@@ -3030,11 +3030,12 @@ read. Half-width cells also had no room for vulnerability, which Replay prescrib
 explains more of a figure than anything. The verdict is in IMPs under IMPs, which retired the separate
 IMPs column; the per-pass comparison survived as a small line under the session total.
 
-**Both lines are drawn from the first deal and both are labelled, `1st` and `2nd`** — an unplayed run
-says "to come" on the line it will take, so the pad is the session's whole shape from the start. The
-board's name went onto a line of its own above its runs, which is what paid for holding both chips'
-room on every line: with the number in a column beside them and the labels written out in full, the
-contract had about thirty pixels and `+3` clipped to `+`. Checked by rendering the pad to static HTML
+**Both lines are drawn from the first deal and both are labelled, `first` and `replay`** — an unplayed
+run says "to come" on the line it will take, so the pad is the session's whole shape from the start.
+The board's name went onto a line of its own above its runs, which is what paid for holding both chips'
+room on every line: with the number in a column beside them the contract had about thirty pixels and
+`+3` clipped to `+`. The labels went through `1st`/`2nd` on the way, which the freed room made
+unnecessary — but only with the gaps inside a line tightened, since `3NT XX −5` clipped otherwise. Checked by rendering the pad to static HTML
 against the built CSS and screenshotting it in headless Chrome at 390px, which is quicker than a phone
 for a question about widths.
 

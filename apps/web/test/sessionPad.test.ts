@@ -148,8 +148,8 @@ describe("a session's scorepad", () => {
   it("shows every board in full before anything has been played, each run still to come", () => {
     show(summaryOf([board(), board({ board: 1 })], [0, 0]));
     expect(screen.getAllByRole("listitem").map((row) => said(row))).toEqual([
-      "Board 1 1st to come 2nd to come —",
-      "Board 2 1st to come 2nd to come —",
+      "Board 1 first to come replay to come —",
+      "Board 2 first to come replay to come —",
     ]);
   });
 
@@ -167,7 +167,7 @@ describe("a session's scorepad", () => {
   it("shows a run as soon as it is played, with the board's verdict still open", () => {
     show(summaryOf([board({ played: [run({ points: 420 })] })], [0, 0]));
 
-    expect(runLines()).toEqual(["1st us 4♥ = +420", "2nd to come"]);
+    expect(runLines()).toEqual(["first us 4♥ = +420", "replay to come"]);
     expect(verdicts()).toEqual(["—"]);
   });
 
@@ -200,7 +200,7 @@ describe("a session's scorepad", () => {
       ),
     );
 
-    expect(runLines()).toEqual(["1st us 4♥ = +420", "2nd them 3♥ = −170"]);
+    expect(runLines()).toEqual(["first us 4♥ = +420", "replay them 3♥ = −170"]);
     expect(verdicts()).toEqual(["+250"]);
   });
 
@@ -216,7 +216,7 @@ describe("a session's scorepad", () => {
         [0, 0],
       ),
     );
-    expect(runLines()).toEqual(["1st to come", "2nd to come", "1st us 4♥ = vul +620", "2nd to come"]);
+    expect(runLines()).toEqual(["first to come", "replay to come", "first us 4♥ = vul +620", "replay to come"]);
   });
 
   /**
@@ -264,14 +264,14 @@ describe("a session's scorepad", () => {
       ),
     );
 
-    expect(runLines()).toEqual(["1st us 4♥ = +140", "2nd us 4♥ = −140"]);
+    expect(runLines()).toEqual(["first us 4♥ = +140", "replay us 4♥ = −140"]);
     expect(verdicts()).toEqual(["0"]);
   });
 
   it("names a passed-out run rather than leaving its line blank", () => {
     show(summaryOf([board({ played: [run({ contract: null, points: 0 })] })], [0, 0]));
     // Said in words, because an empty line has one meaning here and this is not it.
-    expect(runLines()).toEqual(["1st passed out 0", "2nd to come"]);
+    expect(runLines()).toEqual(["first passed out 0", "replay to come"]);
   });
 
   /**
@@ -340,7 +340,7 @@ describe("a session's scorepad", () => {
     });
 
     const marked = [...document.querySelectorAll('[class*="bg-amber-300/10"]')].map(said);
-    expect(marked).toEqual(["1st us 4♠ = vul +90"]);
+    expect(marked).toEqual(["first us 4♠ = vul +90"]);
   });
 
   it("marks nothing when nothing has completed yet", () => {

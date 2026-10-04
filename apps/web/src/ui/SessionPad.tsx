@@ -112,10 +112,11 @@ export function SessionPad({
  *
  * **Both lines from the first deal**, played or not, so the pad is the session's whole
  * shape from the start and nothing grows as it fills in — a run not yet played says
- * "to come" on the line it will take. And **both lines labelled**, `1st` and `2nd`:
- * the comparison between them is what a Replay board is, and a pad that left one of
- * them to be inferred from the order made the reader carry the convention. Plain text
- * rather than chips, because a chip marks what might not apply and every line has one.
+ * "to come" on the line it will take. And **both lines labelled**, `first` and
+ * `replay`: the comparison between them is what a Replay board is, and a pad that left
+ * one of them to be inferred from the order made the reader carry the convention. Plain
+ * text rather than chips, because a chip marks what might not apply and every line has
+ * one.
  * **The board is named on a line of its own above them**, rather than in a column
  * beside them: a column spanning both lines cost every line its width, which is what
  * the contract and the chips needed, and on its own line there is room to say "Board 3"
@@ -152,14 +153,14 @@ function BoardRow({
           <RunLine
             board={board}
             highlight={lastCompleted === false}
-            label="1st"
+            label="first"
             run={first}
             view={view}
           />
           <RunLine
             board={board}
             highlight={lastCompleted === true}
-            label="2nd"
+            label="replay"
             run={second}
             view={view}
           />
@@ -202,10 +203,11 @@ function BoardRow({
  * its line and says so.
  *
  * **Both chips' room is held**, as on a Doop row, so `vul` and honors each land in one
- * column down the whole pad. That is what the run labels are short for, and why the
- * board's name has a line of its own: with `first` and `replay` written out and the
- * board number in a column beside them, reserving both chips left about thirty pixels
- * for the contract — enough to clip `+3` to `+`.
+ * column down the whole pad. That is why the board's name has a line of its own: with
+ * the board number in a column beside the runs, reserving both chips left about thirty
+ * pixels for the contract and clipped `+3` to `+`. The gaps inside a line are the
+ * tightest the pad uses for the same reason — at the default spacing `3NT XX −5`, the
+ * widest contract there is, lost its result.
  *
  * `highlight` marks the run that just finished, so the eye lands on the line it filled
  * in — see `DuplicateSummary.lastCompleted`'s own doc for why naming it is not a leak.
@@ -223,11 +225,11 @@ function RunLine({
   readonly run: DuplicateResult | null;
   readonly view: PlayerView;
 }): React.JSX.Element {
-  const lead = <span className="w-5 shrink-0 text-[0.65rem] text-white/40">{label}</span>;
+  const lead = <span className="w-8 shrink-0 text-[0.65rem] text-white/40">{label}</span>;
 
   if (run === null) {
     return (
-      <span data-run={label} className="flex min-w-0 items-baseline gap-1.5">
+      <span data-run={label} className="flex min-w-0 items-baseline gap-1">
         {lead}
         <span className="text-xs text-white/30">to come</span>
       </span>
@@ -244,7 +246,7 @@ function RunLine({
   return (
     <span
       data-run={label}
-      className={`flex min-w-0 items-baseline gap-1.5 ${highlight ? "-mx-1 rounded bg-amber-300/10 px-1" : ""}`}
+      className={`flex min-w-0 items-baseline gap-1 ${highlight ? "-mx-1 rounded bg-amber-300/10 px-1" : ""}`}
     >
       {lead}
       {contract === null ? (
@@ -252,7 +254,7 @@ function RunLine({
       ) : (
         <>
           <Declarer name={contract.declarer === view.me ? "us" : "them"} />
-          <span className="flex min-w-0 flex-1 items-baseline gap-1.5 overflow-hidden whitespace-nowrap">
+          <span className="flex min-w-0 flex-1 items-baseline gap-1 overflow-hidden whitespace-nowrap">
             <ContractText contract={contract} on="dark" />
             <span className="text-xs text-white/45">{resultOf(contract, said.tricks)}</span>
           </span>
