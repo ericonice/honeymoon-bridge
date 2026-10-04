@@ -115,7 +115,8 @@ export function replayBoardAt(
   return { first: run(false), second: run(true) };
 }
 
-function mirrorRun(deals: readonly DealRecord[], at: number, me: PlayerId): BoardRun {
+/** One half's deal of a mirror board as this seat reads it — exported for the pad. */
+export function mirrorRun(deals: readonly DealRecord[], at: number, me: PlayerId): BoardRun {
   const record = deals[at]!;
   const { score } = record;
   const opponent = opponentOf(me);

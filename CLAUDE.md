@@ -3047,9 +3047,21 @@ run says "to come" on the line it will take, so the pad is the session's whole s
 The board's name went onto a line of its own above its runs, which is what paid for holding both chips'
 room on every line: with the number in a column beside them the contract had about thirty pixels and
 `+3` clipped to `+`. The labels went through `1st`/`2nd` on the way, which the freed room made
-unnecessary — but only with the gaps inside a line tightened, since `3NT XX −5` clipped otherwise. Checked by rendering the pad to static HTML
-against the built CSS and screenshotting it in headless Chrome at 390px, which is quicker than a phone
-for a question about widths.
+unnecessary — but only with the gaps inside a line tightened, since `3NT XX −5` clipped otherwise.
+Checked by rendering the pad to static HTML against the built CSS and screenshotting it in headless
+Chrome at 390px, which is quicker than a phone for a question about widths.
+
+**A mirror's pad is the same row now — `PairedBoardRow`, shared by both — and two things are its own.**
+Its shape cannot be drawn from the start, because a half runs until somebody wins its game, so the
+first half grows a board a deal. And the boards' verdicts sum short of the match by exactly the game
+bonuses, which land on a half rather than on any deal: each is ruled under the board that won its
+half, and the halves' real totals sit under the match total. A return match keeps the two-column pad
+— its earlier game was a different match kept nowhere on this device, so it has nothing to open.
+
+**The hands now come before the bidding on a board's page**, which reverses the order recorded above.
+That was reading one deal top to bottom; on a page you flip between runs, an auction one call longer
+pushed both hands down and the cards being compared moved under your eye. The variable-length box goes
+last, where growing moves nothing.
 
 **What is being played moved from Settings to Home, and the test is not when a setting is read.** All
 of them are read once, when a match starts — the useful question is **how often the answer changes**.

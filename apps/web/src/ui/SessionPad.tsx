@@ -1,12 +1,9 @@
 import { firstPlayTotal, impsFor, marginTo, replayTotal } from "@hb/engine";
-import type { BoardOutcome, DuplicateResult, DuplicateSummary, PlayerView } from "@hb/engine";
-import type { BoardRun } from "../game/boardRuns.js";
+import type { BoardOutcome, DuplicateSummary, PlayerView } from "@hb/engine";
 import { replayBoardAt, replayRun } from "../game/boardRuns.js";
 import { ORDER_LABEL } from "../game/identity.js";
-import { ContractText } from "./CardText.js";
-import { Declarer, Tags } from "./Traveller.js";
-import { contractTags, resultOf } from "./fieldText.js";
-import { ChevronRightIcon } from "./icons.js";
+import type { RunSpec } from "./PairedBoard.js";
+import { PairedBoardRow } from "./PairedBoard.js";
 
 /**
  * The scorepad of a Replay session: a board a row, each ending on what it came to.
@@ -107,24 +104,8 @@ export function SessionPad({
 }
 
 /**
- * One board: both its runs, labelled, its verdict at the right edge, and the way in
- * once it is settled.
- *
- * **Both lines from the first deal**, played or not, so the pad is the session's whole
- * shape from the start and nothing grows as it fills in — a run not yet played says
- * "to come" on the line it will take. And **both lines labelled**, `first` and
- * `replay`: the comparison between them is what a Replay board is, and a pad that left
- * one of them to be inferred from the order made the reader carry the convention. Plain
- * text rather than chips, because a chip marks what might not apply and every line has
- * one.
- * **The board is named on a line of its own above them**, rather than in a column
- * beside them: a column spanning both lines cost every line its width, which is what
- * the contract and the chips needed, and on its own line there is room to say "Board 3"
- * in full — it is naming the thing now, not labelling a row.
- *
- * A real `button` when it opens, with a chevron, the way a Doop row is; the chevron's
- * column is held on every other row, so verdicts line up down the edge whether or not
- * their board opens yet.
+ * One Replay board: its first play and its replay, ending on the board's margin — see
+ * `PairedBoardRow`, which draws it the same way a mirror's pad does.
  */
 function BoardRow({
   board,
@@ -140,137 +121,29 @@ function BoardRow({
   readonly open: (() => void) | null;
   readonly view: PlayerView;
 }): React.JSX.Element {
-  const first = board.played.find((one) => !one.replay) ?? null;
-  const second = board.played.find((one) => one.replay) ?? null;
   const margin = board.margin === null ? null : marginTo(board, view.me);
-  const verdict = margin === null ? "—" : signed(imps ? impsFor(margin) : margin);
-
-  const contents = (
-    <>
-      <span className="text-xs text-white/45 tabular-nums">Board {board.board + 1}</span>
-      <span className="flex items-center gap-2">
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <RunLine
-            board={board}
-            highlight={lastCompleted === false}
-            label="first"
-            run={first}
-            view={view}
-          />
-          <RunLine
-            board={board}
-            highlight={lastCompleted === true}
-            label="replay"
-            run={second}
-            view={view}
-          />
-        </span>
-        <span
-          data-verdict
-          className={`w-11 shrink-0 text-right tabular-nums ${
-            margin === null ? "text-white/30" : "font-semibold"
-          }`}
-        >
-          {verdict}
-        </span>
-        {open === null ? (
-          <span className="w-3.5 shrink-0" aria-hidden="true" />
-        ) : (
-          <ChevronRightIcon className="h-3.5 w-3.5 shrink-0 text-white/30" />
-        )}
-      </span>
-    </>
-  );
-
-  if (open === null) {
-    return <div className="flex flex-col gap-0.5 py-1.5">{contents}</div>;
-  }
-  return (
-    <button
-      type="button"
-      aria-label={`Board ${board.board + 1}`}
-      className="flex w-full flex-col gap-0.5 py-1.5 text-left"
-      onClick={open}
-    >
-      {contents}
-    </button>
-  );
-}
-
-/**
- * One run in a line: which run it is, then a Doop row's vocabulary — who bought it, the
- * contract and how it went, the chips, and what it paid you. A run not yet played keeps
- * its line and says so.
- *
- * **Both chips' room is held**, as on a Doop row, so `vul` and honors each land in one
- * column down the whole pad. That is why the board's name has a line of its own: with
- * the board number in a column beside the runs, reserving both chips left about thirty
- * pixels for the contract and clipped `+3` to `+`. The gaps inside a line are the
- * tightest the pad uses for the same reason — at the default spacing `3NT XX −5`, the
- * widest contract there is, lost its result.
- *
- * `highlight` marks the run that just finished, so the eye lands on the line it filled
- * in — see `DuplicateSummary.lastCompleted`'s own doc for why naming it is not a leak.
- */
-function RunLine({
-  board,
-  highlight,
-  label,
-  run,
-  view,
-}: {
-  readonly board: BoardOutcome;
-  readonly highlight: boolean;
-  readonly label: string;
-  readonly run: DuplicateResult | null;
-  readonly view: PlayerView;
-}): React.JSX.Element {
-  const lead = <span className="w-8 shrink-0 text-[0.65rem] text-white/40">{label}</span>;
-
-  // One phrase rather than a label and a field: a run not yet played has nothing to line
-  // up with the columns of a played one, so "first to come" is said as words, with the
-  // status in italic so it does not read as another figure on the line.
-  if (run === null) {
-    return (
-      <span data-run={label} className="text-[0.65rem] text-white/40">
-        {label} <span className="text-white/30 italic">to come</span>
-      </span>
-    );
-  }
-
-  const said: BoardRun = replayRun(board, run, view.me);
-  const { contract } = said;
-  const tags =
-    contract === null
-      ? []
-      : contractTags({ honors: said.honors, vulnerable: said.vulnerable[contract.declarer] });
+  const line = (replay: boolean, label: string): RunSpec => {
+    const played = board.played.find((one) => one.replay === replay);
+    return {
+      highlight: lastCompleted === replay,
+      label,
+      missing: "to come",
+      run: played === undefined ? null : replayRun(board, played, view.me),
+    };
+  };
 
   return (
-    <span
-      data-run={label}
-      className={`flex min-w-0 items-baseline gap-1 ${highlight ? "-mx-1 rounded bg-amber-300/10 px-1" : ""}`}
-    >
-      {lead}
-      {contract === null ? (
-        <span className="min-w-0 flex-1 text-xs text-white/45">passed out</span>
-      ) : (
-        <>
-          <Declarer name={contract.declarer === view.me ? "us" : "them"} />
-          <span className="flex min-w-0 flex-1 items-baseline gap-1 overflow-hidden whitespace-nowrap">
-            <ContractText contract={contract} on="dark" />
-            <span className="text-xs text-white/45">{resultOf(contract, said.tricks)}</span>
-          </span>
-          <span className="flex shrink-0 items-baseline gap-1">
-            <Tags reserve tags={tags} />
-          </span>
-        </>
-      )}
-      <span
-        className={`w-11 shrink-0 text-right tabular-nums ${said.net === 0 ? "text-white/30" : "text-white/60"}`}
-      >
-        {signed(said.net)}
-      </span>
-    </span>
+    <PairedBoardRow
+      lines={[line(false, "first"), line(true, "replay")]}
+      me={view.me}
+      number={board.board + 1}
+      open={open}
+      verdict={
+        margin === null
+          ? { settled: false, text: "—" }
+          : { settled: true, text: signed(imps ? impsFor(margin) : margin) }
+      }
+    />
   );
 }
 

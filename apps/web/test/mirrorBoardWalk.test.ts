@@ -100,7 +100,7 @@ describe("a mirror's boards on the real screen", () => {
     // The anti-vacuity half: the pad is on screen and has rows, so finding no
     // openable one means none was offered rather than that nothing was drawn.
     expect(length).toBeGreaterThan(1);
-    expect(screen.getAllByText("First half").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("listitem").length).toBe(length);
     expect(openableBoards()).toEqual([]);
   });
 

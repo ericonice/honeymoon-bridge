@@ -15,6 +15,7 @@ import type {
 import { scoreDeal } from "@hb/engine";
 import { afterEach, describe, expect, it } from "vitest";
 import { SessionPad } from "../src/ui/SessionPad.js";
+import { said } from "./support/said.js";
 
 afterEach(() => {
   cleanup();
@@ -91,41 +92,6 @@ function show(summary: DuplicateSummary): void {
 /** The rendered text with runs of whitespace collapsed — the rows are flex items. */
 function text(): string {
   return (document.body.textContent ?? "").replace(/\s+/g, " ");
-}
-
-/**
- * What an element says, part by part, leaving out anything `aria-hidden`.
- *
- * A row reserves room for a chip it has not got by drawing it invisibly — see `Tags` —
- * so `textContent` would read `VUL` on every line. The hidden copy is exactly what a
- * screen reader skips, and so does this.
- */
-function said(element: Element): string {
-  const parts: string[] = [];
-  const walk = (node: Node): void => {
-    if (node instanceof Element && node.getAttribute("aria-hidden") !== null) {
-      return;
-    }
-    if (node.nodeType === Node.TEXT_NODE) {
-      parts.push(node.textContent ?? "");
-      return;
-    }
-    if (node instanceof Element && node.children.length === 0) {
-      parts.push(node.textContent ?? "");
-      return;
-    }
-    node.childNodes.forEach(walk);
-  };
-  walk(element);
-  return (
-    parts
-      .map((part) => part.trim())
-      .filter((part) => part !== "")
-      .join(" ")
-      // A contract's level and strain are separate elements, the strain coloured on its
-      // own; they read as one token.
-      .replace(/(\d) ([♠♥♦♣]|NT)/g, "$1$2")
-  );
 }
 
 /** Every run line on the pad, in order, as it reads. */
