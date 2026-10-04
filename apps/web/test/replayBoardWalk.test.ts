@@ -2,7 +2,7 @@
 import { legalActionsForView, summarizeMatch } from "@hb/engine";
 import type { DuplicateSummary, PlayerId } from "@hb/engine";
 import { snapshotFor } from "@hb/protocol";
-import { act, cleanup, screen } from "@testing-library/react";
+import { act, cleanup, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { board, renderBoard, settle, stubBrowser } from "./support/board.js";
 
@@ -72,11 +72,35 @@ function closed(): string[] {
     .map((one) => `Board ${one.board + 1}`);
 }
 
-/** Every row of the pad that opens onto its board, by name. */
-function openableBoards(): string[] {
-  return screen
+/**
+ * Opens the Score page from the strip — which is where the whole pad is now: the reveal
+ * after a deal shows only the board just played, and a tap goes on to the next deal.
+ */
+function openScore(): HTMLElement {
+  tap("Show the score");
+  const page = screen.getByRole("heading", { name: "Score" }).closest<HTMLElement>('[class*="inset-0"]');
+  if (page === null) {
+    throw new Error("the Score page did not open");
+  }
+  return page;
+}
+
+/** Every row of the Score page's pad that opens onto its board, by name. */
+function openableBoards(page: HTMLElement): string[] {
+  return within(page)
     .queryAllByRole("button", { name: /^Board \d+$/ })
     .map((one) => one.getAttribute("aria-label") ?? "");
+}
+
+/** The Score page already open. */
+function scorePage(): HTMLElement {
+  return screen.getByRole("heading", { name: "Score" }).closest<HTMLElement>('[class*="inset-0"]')!;
+}
+
+function closeScore(page: HTMLElement): void {
+  act(() => {
+    within(page).getByRole("button", { name: /Back/ }).click();
+  });
 }
 
 /** A tap on the table, which is what moves the reveal on to the pad. */
@@ -104,13 +128,14 @@ function playUntilABoardCloses(): number {
   let waiting = 0;
   for (let dealt = 0; dealt < 20; dealt += 1) {
     playOut();
-    tapTable();
-    expect(screen.getAllByRole("listitem").length).toBeGreaterThan(0);
-    expect(openableBoards()).toEqual(closed());
+    const page = openScore();
+    expect(within(page).getAllByRole("listitem").length).toBeGreaterThan(0);
+    expect(openableBoards(page)).toEqual(closed());
     waiting += halfPlayed().length;
     if (closed().length > 0) {
       return waiting;
     }
+    closeScore(page);
     board.next();
     settle(4000);
   }
@@ -136,20 +161,58 @@ describe("a Replay session's boards on the real screen", () => {
     expect(screen.queryByText("Contract")).toBeNull();
   });
 
+  /**
+   * **One stage, so one tap goes on.** The reveal used to stage a second time to draw
+   * the whole pad; with the board's row already under the hands, that tap cost every
+   * deal something the strip's Score button gives whenever it is wanted.
+   */
+  /**
+   * The strip holds the old score until the screen explaining the new one is up — and
+   * here that screen is the reveal, since it is the only stage. Held any longer, the
+   * strip would sit on the old total under a row already showing the new one.
+   */
+  it("moves the strip's score with the reveal, since the reveal is the only stage", () => {
+    renderBoard({ format: "duplicate", seat: ME, seed: 7 });
+    playOut();
+    expect(screen.getByText("Tap to continue")).toBeTruthy();
+
+    const margin = summary().margin[ME];
+    // Anti-vacuity: the deal moved the score, so the strip showing it means it moved.
+    expect(margin).not.toBe(0);
+    const strip = document.querySelector('[aria-label="Show the score"]')?.textContent ?? "";
+    expect(strip).toContain(`Points${margin > 0 ? "+" : "−"}${Math.abs(margin)}`);
+  });
+
+  it("goes straight on to the next deal from the reveal", () => {
+    renderBoard({ format: "duplicate", seat: ME, seed: 7 });
+    playOut();
+    expect(board.deal.phase).toBe("complete");
+
+    tapTable();
+    settle(4000);
+    expect(board.deal.phase).not.toBe("complete");
+    expect(summarizeMatch(board.match).dealsPlayed).toBe(1);
+  });
+
   it("opens a board once both its runs are in, and none still to come round", () => {
     renderBoard({ format: "duplicate", seat: ME, seed: 7 });
     const waiting = playUntilABoardCloses();
 
     expect(waiting).toBeGreaterThan(0);
-    expect(openableBoards()).toHaveLength(1);
+    expect(openableBoards(scorePage())).toHaveLength(1);
   });
 
   it("shows both runs of an opened board, each with its hands", () => {
     renderBoard({ format: "duplicate", seat: ME, seed: 7 });
     playUntilABoardCloses();
-    const [name] = openableBoards();
+    const page = scorePage();
+    const [name] = openableBoards(page);
 
-    tap(name!);
+    // The Score page's row rather than any button of that name: the reveal under it draws
+    // the same board's row, and it opens too.
+    act(() => {
+      within(page).getByRole("button", { name: name! }).click();
+    });
     expect(screen.getByRole("heading", { name: name! })).toBeTruthy();
     expect(screen.getByRole("button", { name: "First play" }).getAttribute("aria-pressed")).toBe(
       "true",

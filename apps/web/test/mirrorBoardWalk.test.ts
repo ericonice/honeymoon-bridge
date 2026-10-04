@@ -2,7 +2,7 @@
 import { legalActionsForView, summarizeMatch } from "@hb/engine";
 import type { PlayerId } from "@hb/engine";
 import { snapshotFor } from "@hb/protocol";
-import { act, cleanup, screen } from "@testing-library/react";
+import { act, cleanup, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { board, renderBoard, settle, stubBrowser } from "./support/board.js";
 
@@ -70,11 +70,30 @@ function playFirstHalf(): number {
   throw new Error("the first half did not end");
 }
 
-/** Every row of the pad that opens onto its board, by name. */
-function openableBoards(): string[] {
-  return screen
+/**
+ * Opens the Score page from the strip — which is where the whole pad is now: the reveal
+ * after a deal shows only the board just played, and a tap goes on to the next deal.
+ */
+function openScore(): HTMLElement {
+  tap("Show the score");
+  const page = screen.getByRole("heading", { name: "Score" }).closest<HTMLElement>('[class*="inset-0"]');
+  if (page === null) {
+    throw new Error("the Score page did not open");
+  }
+  return page;
+}
+
+/** Every row of the Score page's pad that opens onto its board, by name. */
+function openableBoards(page: HTMLElement): string[] {
+  return within(page)
     .queryAllByRole("button", { name: /^Board \d+$/ })
     .map((one) => one.getAttribute("aria-label") ?? "");
+}
+
+function closeScore(page: HTMLElement): void {
+  act(() => {
+    within(page).getByRole("button", { name: /Back/ }).click();
+  });
 }
 
 /** A tap on the table, which is what moves the reveal on to the pad. */
@@ -108,13 +127,13 @@ describe("a mirror's boards on the real screen", () => {
   it("opens no board in the first half, half time included", () => {
     renderBoard({ format: "mirror", seat: ME, seed: 7 });
     const length = playFirstHalf();
-    tapTable();
+    const page = openScore();
 
     // The anti-vacuity half: the pad is on screen and has rows, so finding no
     // openable one means none was offered rather than that nothing was drawn.
     expect(length).toBeGreaterThan(1);
-    expect(screen.getAllByRole("listitem").length).toBe(length);
-    expect(openableBoards()).toEqual([]);
+    expect(within(page).getAllByRole("listitem").length).toBe(length);
+    expect(openableBoards(page)).toEqual([]);
   });
 
   it("opens a board once its replay has been played, and not the ones still to come", () => {
@@ -126,11 +145,13 @@ describe("a mirror's boards on the real screen", () => {
     settle(4000);
     expect(summarizeMatch(board.match).halfComplete).toBe(false);
     playOut();
-    tapTable();
+    const page = openScore();
 
-    expect(openableBoards()).toEqual(["Board 1"]);
+    expect(openableBoards(page)).toEqual(["Board 1"]);
 
-    tap("Board 1");
+    act(() => {
+      within(page).getByRole("button", { name: "Board 1" }).click();
+    });
     expect(screen.getByRole("heading", { name: "Board 1" })).toBeTruthy();
     // Both halves' deals are kept, so each tab draws hands and an auction rather than
     // the line saying they were not kept.

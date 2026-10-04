@@ -19,6 +19,7 @@ import { CardBack, CardFace, CardSlot } from "./CardFace.js";
 import { CardFlight, centerIn, centerInFromRect } from "./CardFlight.js";
 import type { Flight } from "./CardFlight.js";
 import type { BoardReviewing } from "../game/boardReview.js";
+import { revealShowsBoard } from "../game/boardRuns.js";
 import { FieldPad } from "./FieldPad.js";
 import { MirrorBoardRow, latestMirrorBoard } from "./MirrorPad.js";
 import { CARD_WIDTHS, Hand, MINI_MIN_STEP, spreadStep, useRowRoom } from "./Hand.js";
@@ -641,7 +642,8 @@ export function PlayPhase({
       if (waitingToContinue) {
         return;
       }
-      if (matchDetail && !showingStanding) {
+      // Replay and a mirror stage once — see `revealShowsBoard`.
+      if (matchDetail && !showingStanding && !revealShowsBoard(format, standing)) {
         setShowingStanding(true);
         onShowingStandingChange?.(true);
         return;
@@ -693,26 +695,39 @@ export function PlayPhase({
    * A rubber keeps the breakdown: there it is what teaches above and below the line,
    * and no row of its pad shows that. Doop's next stage is already the board itself.
    */
-  const latestBoard =
-    standing.kind === "duplicate" && standing.summary.lastCompleted !== null ? (
-      <div className="w-full max-w-sm text-sm">
-        <ReplayBoardRow
-          at={standing.summary.lastCompleted.board}
-          onOpenBoard={reviews.open}
-          summary={standing.summary}
-          view={view}
-        />
-      </div>
-    ) : format === "mirror" && standing.kind === "rubber" ? (
-      <div className="w-full max-w-sm text-sm">
-        <MirrorBoardRow
-          at={latestMirrorBoard(standing)}
-          onOpenBoard={reviews.open}
-          standing={standing}
-          view={view}
-        />
-      </div>
-    ) : null;
+  const latestBoard = latestBoardRow();
+
+  function latestBoardRow(): React.JSX.Element | null {
+    if (!revealShowsBoard(format, standing)) {
+      return null;
+    }
+    if (standing.kind === "duplicate") {
+      const last = standing.summary.lastCompleted;
+      return last === null ? null : (
+        <div className="w-full max-w-sm text-sm">
+          <ReplayBoardRow
+            at={last.board}
+            onOpenBoard={reviews.open}
+            summary={standing.summary}
+            view={view}
+          />
+        </div>
+      );
+    }
+    if (standing.kind === "rubber") {
+      return (
+        <div className="w-full max-w-sm text-sm">
+          <MirrorBoardRow
+            at={latestMirrorBoard(standing)}
+            onOpenBoard={reviews.open}
+            standing={standing}
+            view={view}
+          />
+        </div>
+      );
+    }
+    return null;
+  }
 
   const pad =
     standing.kind === "field" ? (

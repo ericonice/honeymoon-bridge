@@ -19,7 +19,7 @@ import { AchievementToast } from "./AchievementToast.js";
 import { AuctionPhase } from "./AuctionPhase.js";
 import type { BoardReviewing } from "../game/boardReview.js";
 import { reviewKeyOf, runReviewKey, useBoardReviews } from "../game/boardReview.js";
-import { RUN_NAMES, twoRunBoardAt } from "../game/boardRuns.js";
+import { RUN_NAMES, revealShowsBoard, twoRunBoardAt } from "../game/boardRuns.js";
 import { BoardReview } from "./BoardReview.js";
 import { BiddingOverlay } from "./BiddingOverlay.js";
 import { ClaimConfirm } from "./ClaimConfirm.js";
@@ -623,7 +623,17 @@ export function GameBoard({
    * pad, `DealComplete` — is reached after the hold has released, so there is never a
    * moment when two surfaces disagree about the score.
    */
-  const holdingStanding = revealedHands !== null && phase === "play" && !showingStanding;
+  //
+  // **In Replay and a mirror it releases as soon as the hands are**, because there the
+  // reveal itself draws the board's row and is the only stage — see `revealShowsBoard`.
+  // Holding past it would leave the strip on the old total under a row already showing
+  // the new one, which is the disagreement the hold exists to prevent.
+  const boardOnReveal = revealShowsBoard(session.format, session.standing);
+  const holdingStanding =
+    revealedHands !== null &&
+    phase === "play" &&
+    !showingStanding &&
+    !(boardOnReveal && showingRevealedHands);
   const heldStanding = useRef(session.standing);
   if (!holdingStanding) {
     heldStanding.current = session.standing;

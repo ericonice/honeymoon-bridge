@@ -3070,6 +3070,14 @@ figure divides into contract, overtricks and bonus. The row says the rest and ad
 run beside it, at the moment that comparison is freshest. A rubber keeps the breakdown, since there it
 teaches above and below the line; Doop's next stage is already the board itself.
 
+**And in those two formats the reveal is now the whole pause between deals.** A second tap used to
+stage the full pad; with the board's row already under the hands that tap bought only the boards
+nobody had just played, which the strip's Score button opens whenever wanted. So one tap goes on, and
+"Show the match score after each hand" governs Standard and Doop only. **The strip's hold moved with
+it**: it held the old score until the pad's stage, which no longer comes, and would have sat on the old
+total under a row already showing the new one. `revealShowsBoard` is the one answer both `PlayPhase`
+and `GameBoard` read, so the stage and the strip cannot disagree about which formats this is.
+
 **What is being played moved from Settings to Home, and the test is not when a setting is read.** All
 of them are read once, when a match starts — the useful question is **how often the answer changes**.
 The format changes session to session; how hard it plays, which computer and the two dials beside them
