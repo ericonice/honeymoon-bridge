@@ -5115,6 +5115,13 @@ contradicts the older lesson above — that index naming the asset is not proof 
 sufficient alone and the honest summary is that **every plain-path request from the CLI is a gamble,
 and the only reason to take it is to confirm a recovery.**
 
+**And it was lost a third time by ignoring that sentence.** A routine deploy probed the plain path the
+moment the domain's index named the new hash — first try — and cached the shell for a year, breaking
+the site until a rebuild orphaned it. The recovery deploy waited **90 seconds** after the index named
+the hash before its one plain request, and came back clean. So the routine check stops at the alias
+and a `?v=` buster on the domain; the plain path is requested only to confirm a recovery, and only
+after that wait.
+
 **The real fault is in `_headers` and it is structural.** `/assets/*` carries
 `max-age=31536000, immutable`, and Pages matches header rules **by path**, so the SPA fallback served
 for a *missing* `/assets/*` file inherits a one-year immutable cache. A transient miss is therefore
