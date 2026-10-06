@@ -345,9 +345,11 @@ function FieldFigures({ summary }: { readonly summary: FieldSummary }): React.JS
  * they are not drawn again. Filled circles came first and were liked for the open
  * ring and the visible half; pairs of bars, numbered squares, a deal track and
  * two-part rings were all drawn and turned down for them. What was asked for in the end
- * was the edge alone, never filled — each run bolds its own half of the ring — in the
- * blue the draw's turn track already uses, which carries no other meaning on this
- * strip (amber is "your move", green is a target reached).
+ * was the edge alone, never filled — each run bolds its own half of the ring — in
+ * white. It shipped in the draw's turn-track blue first and was turned down: white is
+ * what every figure and label on this strip already is, so the rings read as part of
+ * it, and every colour here already means something (amber "your move", green a target
+ * reached, red vulnerable). The three states separate by weight instead.
  *
  * **Labelled "Boards"**, because four rings on their own do not say what they count,
  * and the half-drawn state only makes sense once you know a ring is a board played
@@ -381,13 +383,13 @@ function BoardPips({ summary }: { readonly summary: DuplicateSummary }): React.J
               height="15"
               viewBox="0 0 15 15"
               aria-hidden="true"
-              className={`overflow-visible ${justNow ? "drop-shadow-[0_0_3px_rgb(125_211_252/0.9)]" : ""}`}
+              className={`overflow-visible ${justNow ? "drop-shadow-[0_0_3px_rgb(255_255_255/0.8)]" : ""}`}
             >
               <circle cx="7.5" cy="7.5" r="6" fill="none" stroke="rgb(255 255 255 / 0.35)" strokeWidth="1.2" />
               {runs === 1 ? (
-                <path d="M7.5 1.5 A6 6 0 0 0 7.5 13.5" fill="none" stroke={BOARD_BLUE} strokeWidth="2.4" />
+                <path d="M7.5 1.5 A6 6 0 0 0 7.5 13.5" fill="none" stroke={BOARD_INK} strokeWidth="2.4" />
               ) : runs === 2 ? (
-                <circle cx="7.5" cy="7.5" r="6" fill="none" stroke={BOARD_BLUE} strokeWidth="2.4" />
+                <circle cx="7.5" cy="7.5" r="6" fill="none" stroke={BOARD_INK} strokeWidth="2.4" />
               ) : null}
             </svg>
           );
@@ -397,8 +399,8 @@ function BoardPips({ summary }: { readonly summary: DuplicateSummary }): React.J
   );
 }
 
-/** Sky-300, the draw's turn-track blue — see `BoardPips`. */
-const BOARD_BLUE = "#7dd3fc";
+/** The bold half and the closed ring — white, like every figure on the strip. See `BoardPips`. */
+const BOARD_INK = "#ffffff";
 
 /** What the settled figure is in — "IMPs" under IMPs, otherwise points decided so far. */
 function settledLabel(summary: DuplicateSummary): string {
