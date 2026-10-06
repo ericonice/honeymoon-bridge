@@ -355,15 +355,15 @@ function FieldFigures({ summary }: { readonly summary: FieldSummary }): React.JS
  * and the half-drawn state only makes sense once you know a ring is a board played
  * twice.
  *
- * The run that just finished glows, the same thing the pad's band marks. **Nothing
- * marks the board on the table**, which is a rule rather than a gap: in Replay the order
- * is shuffled precisely so that working out which board you are on is the player's
- * job, and every surface here leaves it to them.
+ * **Nothing marks the run just played**: it glowed for one release and read as a stray
+ * highlight, and the pad's band is where that is shown. **Nor the board on the table**,
+ * which is a rule rather than a gap: in Replay the order is shuffled precisely so that
+ * working out which board you are on is the player's job, and every surface here leaves
+ * it to them.
  */
 function BoardPips({ summary }: { readonly summary: DuplicateSummary }): React.JSX.Element {
   const settled = summary.closed;
   const once = summary.boards.filter((board) => board.played.length === 1).length;
-  const latest = summary.lastCompleted;
   return (
     <span className="inline-flex items-center gap-2">
       <span className="text-white/40">Boards</span>
@@ -374,7 +374,6 @@ function BoardPips({ summary }: { readonly summary: DuplicateSummary }): React.J
       >
         {summary.boards.map((board) => {
           const runs = Math.min(board.played.length, 2);
-          const justNow = latest?.board === board.board;
           return (
             <svg
               key={board.board}
@@ -383,7 +382,7 @@ function BoardPips({ summary }: { readonly summary: DuplicateSummary }): React.J
               height="15"
               viewBox="0 0 15 15"
               aria-hidden="true"
-              className={`overflow-visible ${justNow ? "drop-shadow-[0_0_3px_rgb(255_255_255/0.8)]" : ""}`}
+              className="overflow-visible"
             >
               <circle cx="7.5" cy="7.5" r="6" fill="none" stroke="rgb(255 255 255 / 0.35)" strokeWidth="1.2" />
               {runs === 1 ? (
