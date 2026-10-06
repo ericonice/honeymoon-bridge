@@ -65,6 +65,7 @@ function props(standing: MatchStanding, complete = true) {
       onDone: () => {},
       onNextDeal: () => {},
       onPlaySameBoards: null,
+      rematch: false,
       opponentName: "Computer",
       opponentRating: 1400,
       opponentWaitingToContinue: false,

@@ -3112,6 +3112,15 @@ too** — a setting that changes nothing is worse than none. A claimed finish, w
 `DealComplete` without a reveal, shows its pad the same way rather than staging a breakdown first. The
 stored `hb.matchDetail` key is simply never read again.
 
+**The end of a match is an ending, so its main button is "Done".** It was "New session", big and
+white, with "Done for now" a link under it — so the natural tap at the end of an hour's play started
+another hour, and the title bar still said "Deal complete" over a screen announcing who won. Home's Play
+button starts another match in one tap, so offering it here again only made the screen a choice. Two
+ways on survive as quiet links because each can only be started from here: **Play again at a table**,
+the one way back to the same person without a fresh invite (`GameBoard`'s `rematch`, true only there),
+and **Same boards back after a rubber**. With no way home at all, playing again takes the main button.
+Half time is not an ending and keeps "Play 2nd half". `test/matchEnd.test.ts` pins each case.
+
 **What is being played moved from Settings to Home, and the test is not when a setting is read.** All
 of them are read once, when a match starts — the useful question is **how often the answer changes**.
 The format changes session to session; how hard it plays, which computer and the two dials beside them

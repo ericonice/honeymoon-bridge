@@ -47,11 +47,13 @@ export interface DealCompleteProps {
    * Plays the finished match's boards back, from the other side. Null when there
    * is nothing to return.
    *
-   * Offered beside "New rubber" rather than instead of it, because it is a second
-   * way to carry on rather than a different kind of ending — and quieter than it,
-   * because most of the time another rubber is what somebody wants.
+   * A quiet link under "Done" rather than a button beside it: most of the time a
+   * finished rubber is the end of the sitting, and this is the one screen it can be
+   * offered from.
    */
   readonly onPlaySameBoards: (() => void) | null;
+  /** See `GameBoardProps`: whether the end of a match offers to play again. */
+  readonly rematch: boolean;
   /** What is being played — the standing cannot say for a two-game match. */
   readonly format: MatchFormat;
   /** Whether the *match* is over, as opposed to the half in progress. */
@@ -91,6 +93,7 @@ export function DealComplete({
   onPlaySameBoards,
   opponentName,
   opponentRating,
+  rematch,
   repeated,
   opponentWaitingToContinue,
   reviews,
@@ -161,89 +164,109 @@ export function DealComplete({
   /** The first half of a pair is over: a real moment, but not a result. */
   const halfDone = halfComplete;
 
-  // Side by side once there are two ways to carry on, because they are two ways to
-  // carry on rather than a choice and an afterthought — stacked, the second read as a
-  // second-class version of the first. "Done for now" stays apart below: it is the one
-  // that ends the sitting rather than continuing it.
-  const carryOn = onPlaySameBoards !== null && !waitingToContinue;
-
-  const button = (
+  /**
+   * **The end of a match is an ending, so its main button is "Done".** It was "New
+   * session" for a long time, big and white, with "Done for now" a small link under it
+   * — so the natural tap at the end of an hour's play started another hour. Most games
+   * end a match on its result with a way home, and this one now does: Home's own Play
+   * button starts another in one tap, so offering it here again only made the screen a
+   * choice.
+   *
+   * Two ways to carry on survive, as quiet links, because each can only be reached
+   * from here. **At a table, play again**: it is the one way to play the same person
+   * again without sending a fresh invite. **After a rubber, the same boards back**:
+   * a return match is started from the rubber it returns and from nowhere else.
+   */
+  const ending = (
     <div className="flex w-full max-w-sm flex-col items-center gap-3">
-      <div className="flex w-full gap-2">
+      {onDone === null ? null : (
         <button
           type="button"
-          className={`min-w-0 flex-1 rounded-xl bg-white px-3 text-stone-900 disabled:bg-white/10 disabled:text-white/60 ${
-            carryOn ? "py-3 text-left" : "px-4 py-4 text-lg font-semibold"
-          }`}
+          className="w-full rounded-xl bg-white px-4 py-4 text-lg font-semibold text-stone-900"
+          onClick={onDone}
+        >
+          Done
+        </button>
+      )}
+
+      {/* With nowhere to go back to, playing again is the only thing left to offer,
+          so it takes the main button's place rather than a link's. */}
+      {onDone === null ? (
+        <button
+          type="button"
+          className="w-full rounded-xl bg-white px-4 py-4 text-lg font-semibold text-stone-900 disabled:bg-white/10 disabled:text-white/60"
           disabled={waitingToContinue}
           onClick={onNextDeal}
         >
-          {carryOn ? (
-            <>
-              <span className="block truncate text-base font-semibold">New {noun}</span>
-              <span className="mt-0.5 block truncate text-xs text-stone-600">fresh deals</span>
-            </>
-          ) : waitingToContinue ? (
-            `Waiting for ${opponentName}…`
-          ) : complete ? (
-            `New ${noun}`
-          ) : halfDone ? (
-            // **Says where you are, not what the mechanic is.** "Same deals back" was
-            // true and described the cards; what a player needs at half time is which
-            // half they are about to play, and the paragraph above already says the
-            // deals come back with the draw swapped. Same words as the strip and the
-            // pad, so the three surfaces agree.
-            "Play 2nd half"
-          ) : (
-            "Next deal"
-          )}
+          {waitingToContinue ? `Waiting for ${opponentName}…` : `New ${noun}`}
         </button>
-
-        {/* The same cards back, with the draw swapped. Only after a rubber dealt
-            fresh: a session already plays every board twice, and returning a return
-            match is a third run of the same cards. */}
-        {carryOn ? (
+      ) : rematch ? (
+        waitingToContinue ? (
+          <p className="text-sm text-white/50">Waiting for {opponentName}…</p>
+        ) : (
           <button
             type="button"
-            className="min-w-0 flex-1 rounded-xl border border-white/25 px-3 py-3 text-left"
-            onClick={onPlaySameBoards ?? undefined}
+            className="text-sm text-white/60 underline underline-offset-4"
+            onClick={onNextDeal}
           >
-            <span className="block truncate text-base font-semibold">Same boards</span>
-            <span className="mt-0.5 block truncate text-xs text-white/55">from the other side</span>
+            Play again
           </button>
-        ) : null}
-      </div>
+        )
+      ) : null}
 
+      {/* The other half of "Waiting for X…": playing again takes both seats. */}
+      {opponentWaitingToContinue ? (
+        <p className="text-xs text-white/50">
+          {opponentName} wants another {noun}
+        </p>
+      ) : null}
+
+      {onPlaySameBoards === null || waitingToContinue ? null : (
+        <div className="flex flex-col items-center gap-1">
+          <button
+            type="button"
+            className="text-sm text-white/60 underline underline-offset-4"
+            onClick={onPlaySameBoards}
+          >
+            Same boards back
+          </button>
+          <p className="max-w-xs text-center text-xs text-white/45">
+            The same deals again, with the draw swapped — you get the cards {opponentName}{" "}
+            was offered.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+
+  /** Between deals and at half time: one way on, since nothing has ended. */
+  const button = complete ? (
+    ending
+  ) : (
+    <div className="flex w-full max-w-sm flex-col items-center gap-3">
+      <button
+        type="button"
+        className="w-full rounded-xl bg-white px-4 py-4 text-lg font-semibold text-stone-900 disabled:bg-white/10 disabled:text-white/60"
+        disabled={waitingToContinue}
+        onClick={onNextDeal}
+      >
+        {waitingToContinue
+          ? `Waiting for ${opponentName}…`
+          : halfDone
+            ? // **Says where you are, not what the mechanic is.** "Same deals back" was
+              // true and described the cards; what a player needs at half time is which
+              // half they are about to play, and the paragraph above already says the
+              // deals come back with the draw swapped. Same words as the strip and the
+              // pad, so the three surfaces agree.
+              "Play 2nd half"
+            : "Next deal"}
+      </button>
       {/* The other half of "Waiting for X…". Moving on takes both, and without
           this a finished deal looks the same whether or not somebody is sitting
           there waiting on you. */}
       {opponentWaitingToContinue ? (
-        <p className="text-xs text-white/50">
-          {complete ? `${opponentName} wants another ${noun}` : `${opponentName} is ready`}
-        </p>
+        <p className="text-xs text-white/50">{opponentName} is ready</p>
       ) : null}
-
-      {/* Said under the pair rather than inside the button that does it, which had no
-          room for a sentence once the two sat side by side. */}
-      {carryOn ? (
-        <p className="text-xs text-white/50">
-          The same deals again, with the draw swapped — you get the cards {opponentName} was
-          offered.
-        </p>
-      ) : null}
-
-      {/* A won match used to offer only another one, which left no way to say
-          that was the last. Nothing is lost by taking it — the match is over
-          and already recorded — so it goes without a confirmation. */}
-      {onDone === null ? null : (
-        <button
-          type="button"
-          className="text-sm text-white/50 underline underline-offset-4"
-          onClick={onDone}
-        >
-          Done for now
-        </button>
-      )}
     </div>
   );
 
