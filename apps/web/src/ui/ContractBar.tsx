@@ -345,11 +345,11 @@ function FieldFigures({ summary }: { readonly summary: FieldSummary }): React.JS
  * they are not drawn again. Filled circles came first and were liked for the open
  * ring and the visible half; pairs of bars, numbered squares, a deal track and
  * two-part rings were all drawn and turned down for them. What was asked for in the end
- * was the edge alone, never filled — each run bolds its own half of the ring — in
- * white. It shipped in the draw's turn-track blue first and was turned down: white is
- * what every figure and label on this strip already is, so the rings read as part of
- * it, and every colour here already means something (amber "your move", green a target
- * reached, red vulnerable). The three states separate by weight instead.
+ * was the edge alone, never filled — each run bolds its own half of the ring — in the
+ * blue the draw's turn track already uses, which carries no other meaning on this strip
+ * (amber is "your move", green a target reached, red vulnerable). It went to white for
+ * one release and came back: the blue was liked once the glow on the run just played
+ * was gone, which is what had made it read as noisy.
  *
  * **Labelled "Boards"**, because four rings on their own do not say what they count,
  * and the half-drawn state only makes sense once you know a ring is a board played
@@ -398,8 +398,8 @@ function BoardPips({ summary }: { readonly summary: DuplicateSummary }): React.J
   );
 }
 
-/** The bold half and the closed ring — white, like every figure on the strip. See `BoardPips`. */
-const BOARD_INK = "#ffffff";
+/** Sky-300, the draw's turn-track blue, for the bold half and the closed ring — see `BoardPips`. */
+const BOARD_INK = "#7dd3fc";
 
 /** What the settled figure is in — "IMPs" under IMPs, otherwise points decided so far. */
 function settledLabel(summary: DuplicateSummary): string {

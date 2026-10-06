@@ -1510,9 +1510,9 @@ Half time is not an ending and keeps "Play 2nd half". `test/matchEnd.test.ts` pi
 **A Replay session's progress on the strip is a ring a board, after the word "Boards".** It replaced
 `Settled (IMPs) 1/4`, a fraction in the same faint grey as the labels around it, reported as not
 jumping out. A faint rim before either run, half the rim drawn bold after one, the whole rim once the
-board is settled — never filled — in white, like every other figure on that strip. It shipped in the
-draw's sky blue first and was turned down; every colour on the strip already means something, so the
-states separate by weight instead. It took several rounds of mockups: filled circles came first and were liked for the open ring
+board is settled — never filled — in the draw's sky blue, the one colour with no other meaning on that
+strip. It went to white for one release and came back once the glow on the run just played was
+removed: that glow, not the blue, was what read badly. It took several rounds of mockups: filled circles came first and were liked for the open ring
 and the visible half; bars, numbered squares, a deal track and two-part rings were drawn and turned down
 for them; the edge-only blue version was then picked from variations on the circles. The label is
 there because four rings do not say what they count. **Nothing marks the board on the table** — in
