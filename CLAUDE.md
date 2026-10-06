@@ -3121,13 +3121,16 @@ the one way back to the same person without a fresh invite (`GameBoard`'s `remat
 and **Same boards back after a rubber**. With no way home at all, playing again takes the main button.
 Half time is not an ending and keeps "Play 2nd half". `test/matchEnd.test.ts` pins each case.
 
-**A Replay session's progress on the strip is one pip a board, not `Settled (IMPs) 1/4`.** The fraction
-sat in the same faint grey as the labels around it and said one thing that had to be worked out.
-Reported as not jumping out. A pip is empty before either run, half full after one and full once the
-board is settled, so the row says what the fraction did and how far through the deals the session is,
-in the dot language the draw's turn track already uses. **Nothing marks the board on the table** — in
-Replay working out which board you are on is the player's job — so the pips say only what the pad
-already does. The figure beside them is labelled "IMPs" or "Settled".
+**A Replay session's progress on the strip is a ring a board, after the word "Boards".** It replaced
+`Settled (IMPs) 1/4`, a fraction in the same faint grey as the labels around it, reported as not
+jumping out. A faint rim before either run, half the rim drawn bold after one, the whole rim once the
+board is settled — never filled — in the draw's sky blue, the one colour with no other meaning on that
+strip. It took several rounds of mockups: filled circles came first and were liked for the open ring
+and the visible half; bars, numbered squares, a deal track and two-part rings were drawn and turned down
+for them; the edge-only blue version was then picked from variations on the circles. The label is
+there because four rings do not say what they count. **Nothing marks the board on the table** — in
+Replay working out which board you are on is the player's job. The figure beside them is labelled
+"IMPs" or "Settled".
 
 **What is being played moved from Settings to Home, and the test is not when a setting is read.** All
 of them are read once, when a match starts — the useful question is **how often the answer changes**.

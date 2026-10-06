@@ -118,7 +118,8 @@ describe("the fixed score during a session", () => {
     expect(text()).toContain("+250");
     // The You / opponent header belongs to a two-column standing.
     expect(screen.queryByText("Computer")).toBeNull();
-    expect(text()).not.toContain("Boards");
+    // No count of boards — the "Boards" label in front of the rings is not one.
+    expect(text()).not.toMatch(/Boards\s*\d/);
   });
 
   it("shows a negative score as negative rather than as the opponent's", () => {
@@ -332,7 +333,8 @@ describe("the fixed score during a session", () => {
       kind: "duplicate",
       summary: session({ current: { board: 1, replay: true }, dealsPlayed: 2 }),
     });
-    expect(text()).not.toContain("Board");
+    // "Boards" labels the rings; what must never appear is one board named by number.
+    expect(text()).not.toMatch(/Board\s*\d/);
   });
 
   it("leaves a rubber's two columns alone", () => {

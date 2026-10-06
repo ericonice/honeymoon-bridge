@@ -333,46 +333,72 @@ function FieldFigures({ summary }: { readonly summary: FieldSummary }): React.JS
 }
 
 /**
- * A session's progress as one pip a board, in board order: empty before either run,
- * half full after one, full once both are in and the board is settled.
+ * A session's progress as one ring a board, in board order, after the word "Boards":
+ * a faint rim before either run, half the rim drawn bold after one, the whole rim once
+ * both are in and the board is settled.
  *
  * **It replaced `Settled 1/4`**, a fraction set in the same faint grey as the labels
  * around it, which said one thing — boards with both runs in — that had to be read and
- * worked out. Reported as not jumping out. The pips say that and how far through the
- * deals the session is, at a glance, in the dot language the draw's turn track already
- * speaks.
+ * worked out. Reported as not jumping out.
  *
- * **Nothing marks the board on the table**, which is a rule rather than a gap: in Replay
- * the order is shuffled precisely so that working out which board you are on is the
- * player's job, and every surface here leaves it to them. The pips say only what the
- * pad already does — which boards have a run in.
+ * **Chosen from several rounds of mockups**, and the rejected ones are worth naming so
+ * they are not drawn again. Filled circles came first and were liked for the open
+ * ring and the visible half; pairs of bars, numbered squares, a deal track and
+ * two-part rings were all drawn and turned down for them. What was asked for in the end
+ * was the edge alone, never filled — each run bolds its own half of the ring — in the
+ * blue the draw's turn track already uses, which carries no other meaning on this
+ * strip (amber is "your move", green is a target reached).
+ *
+ * **Labelled "Boards"**, because four rings on their own do not say what they count,
+ * and the half-drawn state only makes sense once you know a ring is a board played
+ * twice.
+ *
+ * The run that just finished glows, the same thing the pad's band marks. **Nothing
+ * marks the board on the table**, which is a rule rather than a gap: in Replay the order
+ * is shuffled precisely so that working out which board you are on is the player's
+ * job, and every surface here leaves it to them.
  */
 function BoardPips({ summary }: { readonly summary: DuplicateSummary }): React.JSX.Element {
   const settled = summary.closed;
   const once = summary.boards.filter((board) => board.played.length === 1).length;
+  const latest = summary.lastCompleted;
   return (
-    <span
-      role="img"
-      aria-label={`${settled} of ${summary.boards.length} boards settled, ${once} played once`}
-      className="inline-flex items-center gap-1.5"
-    >
-      {summary.boards.map((board) => (
-        <span
-          key={board.board}
-          data-pip={["none", "once", "both"][Math.min(board.played.length, 2)]}
-          className="h-3 w-3 rounded-full border border-white/70"
-          style={
-            board.played.length >= 2
-              ? { background: "rgb(255 255 255 / 0.85)" }
-              : board.played.length === 1
-                ? { background: "linear-gradient(90deg, rgb(255 255 255 / 0.85) 50%, transparent 50%)" }
-                : {}
-          }
-        />
-      ))}
+    <span className="inline-flex items-center gap-2">
+      <span className="text-white/40">Boards</span>
+      <span
+        role="img"
+        aria-label={`${settled} of ${summary.boards.length} boards settled, ${once} played once`}
+        className="inline-flex items-center gap-2"
+      >
+        {summary.boards.map((board) => {
+          const runs = Math.min(board.played.length, 2);
+          const justNow = latest?.board === board.board;
+          return (
+            <svg
+              key={board.board}
+              data-pip={["none", "once", "both"][runs]}
+              width="15"
+              height="15"
+              viewBox="0 0 15 15"
+              aria-hidden="true"
+              className={`overflow-visible ${justNow ? "drop-shadow-[0_0_3px_rgb(125_211_252/0.9)]" : ""}`}
+            >
+              <circle cx="7.5" cy="7.5" r="6" fill="none" stroke="rgb(255 255 255 / 0.35)" strokeWidth="1.2" />
+              {runs === 1 ? (
+                <path d="M7.5 1.5 A6 6 0 0 0 7.5 13.5" fill="none" stroke={BOARD_BLUE} strokeWidth="2.4" />
+              ) : runs === 2 ? (
+                <circle cx="7.5" cy="7.5" r="6" fill="none" stroke={BOARD_BLUE} strokeWidth="2.4" />
+              ) : null}
+            </svg>
+          );
+        })}
+      </span>
     </span>
   );
 }
+
+/** Sky-300, the draw's turn-track blue — see `BoardPips`. */
+const BOARD_BLUE = "#7dd3fc";
 
 /** What the settled figure is in — "IMPs" under IMPs, otherwise points decided so far. */
 function settledLabel(summary: DuplicateSummary): string {
