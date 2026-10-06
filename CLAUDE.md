@@ -3104,6 +3104,14 @@ trade is real in Replay and a mirror, where a board's page opens only once its s
 a first play's hands are not on screen again until that board comes round, which is the rule doing its
 job rather than a gap.
 
+**And a rubber now does the same, which finishes it: every format's reveal is one screen, the pad.**
+The rubber's scorepad already splits each deal above and below the line, which was the reason given for
+keeping the breakdown there. So the breakdown (`DealResultHeadline`) is deleted, the reveal's second
+stage is gone, and with nothing left for it to switch, **"Show the match score after each hand" is gone
+too** — a setting that changes nothing is worse than none. A claimed finish, which reaches
+`DealComplete` without a reveal, shows its pad the same way rather than staging a breakdown first. The
+stored `hb.matchDetail` key is simply never read again.
+
 **What is being played moved from Settings to Home, and the test is not when a setting is read.** All
 of them are read once, when a match starts — the useful question is **how often the answer changes**.
 The format changes session to session; how hard it plays, which computer and the two dials beside them

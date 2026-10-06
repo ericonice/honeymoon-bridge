@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { createElement } from "react";
 import { newRubber } from "@hb/engine";
 import type { MatchFormat, MatchStanding, Pair, PlayerId, PlayerView } from "@hb/engine";
@@ -212,11 +212,9 @@ describe("the final score of a two-half match", () => {
     cleanup();
     render(
       createElement(DealComplete, {
-        dealBonus: 0,
         format: previousPoints === null ? "rubber" : "mirror",
         halfComplete: false,
         matchComplete: true,
-        matchDetail: true,
         matchWinner: ME,
         onDone: () => {},
         onNextDeal: () => {},
@@ -229,7 +227,6 @@ describe("the final score of a two-half match", () => {
         score: null,
         standing: standingWith(previousPoints),
         view,
-        vulnerable: [false, false],
         waitingToContinue: false,
       }),
     );
@@ -278,11 +275,9 @@ describe("which finished matches show a rating change", () => {
     window.localStorage.setItem("hb.ratings", RATINGS);
     render(
       createElement(DealComplete, {
-        dealBonus: 0,
         format: over.format,
         halfComplete: false,
         matchComplete: true,
-        matchDetail: true,
         matchWinner: ME,
         onDone: () => {},
         onNextDeal: () => {},
@@ -295,7 +290,6 @@ describe("which finished matches show a rating change", () => {
         score: null,
         standing: standingWith(over.format === "mirror" ? [420, 130] : null),
         view,
-        vulnerable: [false, false],
         waitingToContinue: false,
       }),
     );
@@ -327,11 +321,9 @@ describe("the screen between the two halves", () => {
     cleanup();
     render(
       createElement(DealComplete, {
-        dealBonus: 0,
         format: "mirror",
         halfComplete: true,
         matchComplete: false,
-        matchDetail: true,
         matchWinner: null,
         onDone: () => {},
         onNextDeal: () => {},
@@ -364,14 +356,11 @@ describe("the screen between the two halves", () => {
           ...view,
           contract: { declarer: ME, doubling: "none", level: 2, strain: "H" },
         } as PlayerView,
-        vulnerable: [false, false],
         waitingToContinue: false,
       }),
     );
-    // The hand's own breakdown shows first — see `DealComplete`'s own doc for
-    // why this screen now shows it the same two-stage way `PlayPhase`'s reveal
-    // does — and a tap through it is what reaches the half-time panel.
-    fireEvent.click(screen.getByText("Tap to continue"));
+    // No breakdown of the hand first any more: half time is shown at once, the same way
+    // every reveal shows its pad.
     return document.body.textContent ?? "";
   };
 

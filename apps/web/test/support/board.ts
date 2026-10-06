@@ -99,14 +99,12 @@ export const board: Board = {
 
 function Harness({
   match,
-  matchDetail,
   seat,
   sound,
   tapToSelect,
   trickCount,
 }: {
   readonly match: MatchState;
-  readonly matchDetail: boolean;
   readonly seat: PlayerId;
   readonly sound: boolean;
   readonly tapToSelect: boolean;
@@ -195,7 +193,6 @@ function Harness({
     density: "normal",
     devTools: false,
     exit: null,
-    matchDetail,
     onShowSettings: () => {},
     peeking: false,
     ratings: { mine: null, opponent: null },
@@ -218,8 +215,6 @@ export interface RenderBoardOptions {
   readonly fieldBoards?: readonly FieldBoard[];
   /** Defaults to a rubber, which is what most walks here are about. */
   readonly format?: MatchFormat;
-  /** On by default, as it ships. Pass false for a test about the reveal without it. */
-  readonly matchDetail?: boolean;
   /** Earlier deals already on the scorepad. A rubber's; ignored by every other format. */
   readonly played?: readonly DealRecord[];
   /** The rubber the deal is played into. A rubber's; ignored by every other format. */
@@ -229,14 +224,12 @@ export interface RenderBoardOptions {
   /** Off unless a test is about sound: the stub below has no real Web Audio in it. */
   readonly sound?: boolean;
   readonly tapToSelect?: boolean;
-  /** On by default, as it ships. Pass false for a test about the screen without it. */
   readonly trickCount?: boolean;
 }
 
 export function renderBoard({
   fieldBoards,
   format = "rubber",
-  matchDetail = true,
   played,
   rubberBefore,
   seat,
@@ -248,7 +241,6 @@ export function renderBoard({
   render(
     createElement(Harness, {
       match: matchFor({ fieldBoards, format, played, rubberBefore, seed }),
-      matchDetail,
       seat,
       sound,
       tapToSelect,

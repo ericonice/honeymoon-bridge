@@ -22,7 +22,6 @@ const PEEK_KEY = "hb.peek";
 const SOUND_KEY = "hb.sound";
 const TAP_TO_SELECT_KEY = "hb.tapToSelect";
 const TRICK_COUNT_KEY = "hb.trickCount";
-const MATCH_DETAIL_KEY = "hb.matchDetail";
 const NICKNAME_KEY = "hb.nickname";
 const TOKEN_KEY = "hb.token";
 
@@ -536,24 +535,6 @@ export function trickCountEnabled(): boolean {
 
 export function setTrickCountEnabled(enabled: boolean): void {
   writeStored(TRICK_COUNT_KEY, enabled ? "on" : "off");
-}
-
-/**
- * Whether a tap through the just-played hand's own breakdown goes on to show
- * the match or session pad, or straight into the next deal.
- *
- * On by default: it is the same figure the "Score" button opens the rest of
- * the time, and putting it where a tap already lands costs nothing extra to
- * read. Off is for anyone who would rather that tap be one motion — the
- * pad stays reachable through "Score" either way, so nothing is lost, only
- * skipped by default.
- */
-export function matchDetailEnabled(): boolean {
-  return readStored(MATCH_DETAIL_KEY) !== "off";
-}
-
-export function setMatchDetailEnabled(enabled: boolean): void {
-  writeStored(MATCH_DETAIL_KEY, enabled ? "on" : "off");
 }
 
 export function pace(): Pace {

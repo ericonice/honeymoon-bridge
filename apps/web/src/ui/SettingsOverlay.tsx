@@ -110,8 +110,6 @@ export interface SettingsOverlayProps {
   readonly tapToSelect: boolean;
   /** Whether the play screen draws each side's trick countdown. */
   readonly trickCount: boolean;
-  /** Whether a tap through a hand's own breakdown goes on to show the match pad. */
-  readonly matchDetail: boolean;
   onBoldnessChange(next: Boldness): void;
   onDifficultyChange(next: Difficulty): void;
   onSessionOrderChange(next: DuplicateSchedule): void;
@@ -119,7 +117,6 @@ export interface SettingsOverlayProps {
   onOpponentChange(next: number): void;
   onCardColorChange(next: CardColor): void;
   onDensityChange(next: Density): void;
-  onMatchDetailChange(enabled: boolean): void;
   onPaceChange(next: Pace): void;
   onSoundChange(enabled: boolean): void;
   onTapToSelectChange(enabled: boolean): void;
@@ -312,7 +309,6 @@ export function SettingsOverlay({
   onDevToolsChange,
   onDensityChange,
   onDisguiseChange,
-  onMatchDetailChange,
   onPaceChange,
   onPeekingChange,
   onShowSignIn,
@@ -321,7 +317,6 @@ export function SettingsOverlay({
   onTapToSelectChange,
   onTrickCountChange,
   onThemeChange,
-  matchDetail,
   pace,
   peeking,
   playtester,
@@ -461,12 +456,7 @@ export function SettingsOverlay({
             the testing panel by mistake — where nobody who is not a playtester
             could reach it, which is everybody the setting exists for. It joins
             Layout and Card back here because all three are about what the board
-            itself shows, not how the game plays.
-
-            Show the match score after each hand is the same kind of row: whether
-            a tap through a finished hand's own breakdown goes on to show the
-            match pad is a matter of taste rather than an open question, and
-            nothing about it changes how the game plays either. */}
+            itself shows, not how the game plays. */}
         <SettingsSection
           onToggle={() => {
             toggle("display");
@@ -489,12 +479,6 @@ export function SettingsOverlay({
             description="A small ring beside each played card: one segment per trick that side has to take — ten to make 4♠, four to set it — filling as they take them. It turns orange when one more lost trick would put them on the edge, and closes when the deal is decided, which is often several tricks before the last card. Off if you would rather keep the count yourself."
             on={trickCount}
             onChange={onTrickCountChange}
-          />
-          <Toggle
-            label="Show the match score after each hand"
-            description="In a rubber, once you have seen a finished hand's own score, a further tap shows the scorepad before going on to the next deal — the same pad the Score button opens the rest of the time. Off skips straight to the next deal. Replay, Mirror and Doop always go straight on: the pad is already under the hands, and the Score button opens it whenever you want."
-            on={matchDetail}
-            onChange={onMatchDetailChange}
           />
           {/* Only under the theme it was curated for — felt's blue-on-green never
               had the contrast problem these are picked to solve, so there is

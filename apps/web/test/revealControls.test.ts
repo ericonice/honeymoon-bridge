@@ -93,18 +93,14 @@ function revealFinishedBoard(kept: boolean): void {
 
   render(
     createElement(PlayPhase, {
-      dealBonus: duplicateScoreFor(state.deal, BOARD.vulnerable)?.bonus ?? 0,
-      dealScore: duplicateScoreFor(state.deal, BOARD.vulnerable)?.deal ?? null,
       format: "field",
       handOriginRef: createRef<DOMRect | null>(),
       lastTrick: view.completedTricks[view.completedTricks.length - 1] ?? null,
-      matchDetail: true,
       onContinue: () => {
         continued += 1;
       },
       onDismissTrick: () => {},
       onHandsSettled: () => {},
-      onShowingStandingChange: () => {},
       opponentName: "Computer",
       opponentWaitingToContinue: false,
       ratings: { mine: null, opponent: null },

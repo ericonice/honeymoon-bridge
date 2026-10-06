@@ -58,11 +58,9 @@ function standingFor(results: readonly FieldResult[]): MatchStanding {
 /** Everything `DealComplete` needs that is not the thing under test. */
 function props(standing: MatchStanding, complete = true) {
   return {
-      dealBonus: 0,
       format: "field" as const,
       halfComplete: false,
       matchComplete: complete,
-      matchDetail: true,
       matchWinner: ME,
       onDone: () => {},
       onNextDeal: () => {},

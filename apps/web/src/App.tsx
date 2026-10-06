@@ -14,7 +14,6 @@ import {
   preferredRelease,
   density as storedDensity,
   disguiseEnabled,
-  matchDetailEnabled,
   pace,
   peeking as storedPeeking,
   preferredFormat,
@@ -26,7 +25,6 @@ import {
   setPreferredRelease,
   setDensity,
   setDisguiseEnabled,
-  setMatchDetailEnabled,
   setPace,
   setPeeking as storePeeking,
   setPreferredFormat,
@@ -177,7 +175,6 @@ export function App(): React.JSX.Element {
   const [sound, setSound] = useState(soundEnabled);
   const [tapToSelect, setTapToSelect] = useState(tapToSelectEnabled);
   const [trickCount, setTrickCount] = useState(trickCountEnabled);
-  const [matchDetail, setMatchDetail] = useState(matchDetailEnabled);
   // Read once at mount, like every other setting here. Its *default* comes from
   // the viewport rather than storage — see `density` — so an untouched install
   // follows the device it launched on and a deliberate choice sticks.
@@ -378,7 +375,6 @@ export function App(): React.JSX.Element {
         return (
           <RobotGame
             devTools={devTools}
-            matchDetail={matchDetail}
             peeking={peeking}
             sound={sound}
             density={layout}
@@ -422,7 +418,6 @@ export function App(): React.JSX.Element {
           <TableGame
             code={screen.code}
             devTools={devTools}
-            matchDetail={matchDetail}
             peeking={peeking}
             role={screen.role}
             sound={sound}
@@ -491,7 +486,6 @@ export function App(): React.JSX.Element {
             disguise={disguise}
             sound={sound}
             density={layout}
-            matchDetail={matchDetail}
             tapToSelect={tapToSelect}
             trickCount={trickCount}
             theme={theme}
@@ -554,10 +548,6 @@ export function App(): React.JSX.Element {
             onTrickCountChange={(enabled) => {
               setTrickCountEnabled(enabled);
               setTrickCount(enabled);
-            }}
-            onMatchDetailChange={(enabled) => {
-              setMatchDetailEnabled(enabled);
-              setMatchDetail(enabled);
             }}
             onThemeChange={(next) => {
               writeTheme(next);
