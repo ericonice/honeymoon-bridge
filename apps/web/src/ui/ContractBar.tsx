@@ -332,6 +332,53 @@ function FieldFigures({ summary }: { readonly summary: FieldSummary }): React.JS
   );
 }
 
+/**
+ * A session's progress as one pip a board, in board order: empty before either run,
+ * half full after one, full once both are in and the board is settled.
+ *
+ * **It replaced `Settled 1/4`**, a fraction set in the same faint grey as the labels
+ * around it, which said one thing — boards with both runs in — that had to be read and
+ * worked out. Reported as not jumping out. The pips say that and how far through the
+ * deals the session is, at a glance, in the dot language the draw's turn track already
+ * speaks.
+ *
+ * **Nothing marks the board on the table**, which is a rule rather than a gap: in Replay
+ * the order is shuffled precisely so that working out which board you are on is the
+ * player's job, and every surface here leaves it to them. The pips say only what the
+ * pad already does — which boards have a run in.
+ */
+function BoardPips({ summary }: { readonly summary: DuplicateSummary }): React.JSX.Element {
+  const settled = summary.closed;
+  const once = summary.boards.filter((board) => board.played.length === 1).length;
+  return (
+    <span
+      role="img"
+      aria-label={`${settled} of ${summary.boards.length} boards settled, ${once} played once`}
+      className="inline-flex items-center gap-1.5"
+    >
+      {summary.boards.map((board) => (
+        <span
+          key={board.board}
+          data-pip={["none", "once", "both"][Math.min(board.played.length, 2)]}
+          className="h-3 w-3 rounded-full border border-white/70"
+          style={
+            board.played.length >= 2
+              ? { background: "rgb(255 255 255 / 0.85)" }
+              : board.played.length === 1
+                ? { background: "linear-gradient(90deg, rgb(255 255 255 / 0.85) 50%, transparent 50%)" }
+                : {}
+          }
+        />
+      ))}
+    </span>
+  );
+}
+
+/** What the settled figure is in — "IMPs" under IMPs, otherwise points decided so far. */
+function settledLabel(summary: DuplicateSummary): string {
+  return summary.scoring === "imps" ? "IMPs" : "Settled";
+}
+
 function SessionRows({
   summary,
   view,
@@ -347,17 +394,17 @@ function SessionRows({
           total used to lead and is honest arithmetic rather than a standing: a board is
           worth the difference between its two runs, so until a stock comes back this
           seat's figure on it is mostly what the cards were. See `sessionSplit`. */}
-      <p className="flex items-baseline justify-between gap-2 text-white/40">
+      <p className="flex items-center justify-between gap-2 text-white/40">
+        <BoardPips summary={summary} />
         <span>
-          Settled{summary.scoring === "imps" ? " (IMPs)" : ""} {summary.closed}/
-          {summary.boards.length}
-        </span>
-        <span className="font-semibold tabular-nums text-white/90">
-          {signed(split.settled)}
+          {settledLabel(summary)}{" "}
+          <span className="font-semibold tabular-nums text-white/90">{signed(split.settled)}</span>
         </span>
       </p>
       {pointsWorthShowing(summary) ? (
-        <p className="flex items-baseline justify-between gap-2 text-white/40">
+        // Its label beside its figure on the right, like the settled figure above it,
+        // so the two read as a pair down that edge with the pips alone on the left.
+        <p className="flex items-baseline justify-end gap-1 text-white/40">
           <span>Points</span>
           <span className="tabular-nums text-white/60">{signed(runningPoints(summary, view))}</span>
         </p>
@@ -412,9 +459,9 @@ function SessionFigures({
   return (
     <>
       <span className="whitespace-nowrap">{ORDER_LABEL[summary.schedule]}</span>
+      <BoardPips summary={summary} />
       <span className="whitespace-nowrap">
-        Settled{summary.scoring === "imps" ? " (IMPs)" : ""} {summary.closed}/
-        {summary.boards.length}{" "}
+        {settledLabel(summary)}{" "}
         <span className="font-semibold tabular-nums text-white/90">
           {signed(split.settled)}
         </span>

@@ -78,6 +78,14 @@ function text(): string {
 }
 
 /**
+ * The session's progress as the strip draws it: one pip a board, in board order — none,
+ * once or both of its runs in. What `Settled 1/2` used to say as a fraction, and more.
+ */
+function pips(): string[] {
+  return [...document.querySelectorAll("[data-pip]")].map((pip) => pip.getAttribute("data-pip") ?? "");
+}
+
+/**
  * The always-visible score during a session.
  *
  * A rubber's strip has two columns because both sides really do have a running
@@ -199,7 +207,8 @@ describe("the fixed score during a session", () => {
       }),
     });
 
-    expect(text()).toContain("Settled 0/2");
+    expect(pips()).toEqual(["once", "none"]);
+    expect(text()).toContain("Settled");
     expect(text()).not.toContain("still out");
     // The board's own run-1 score is deliberately absent — it is not a standing.
     expect(text()).not.toContain("+420");
@@ -232,7 +241,7 @@ describe("the fixed score during a session", () => {
     // that had simply kept showing the running total. The absence of 340 is what says
     // the settled figure is a different number from the total, and the absence of 90
     // is what says the open board is not being drawn either.
-    expect(text()).toContain("Settled 1/2");
+    expect(pips()).toEqual(["both", "once"]);
     expect(text()).toContain("+250");
     expect(text()).not.toContain("+340");
     expect(text()).not.toContain("+90");
@@ -254,7 +263,8 @@ describe("the fixed score during a session", () => {
       }),
     });
 
-    expect(text()).toContain("Settled (IMPs) 1/1");
+    expect(pips()).toEqual(["both"]);
+    expect(text()).toContain("IMPs");
     // **+6, not +250** — the board's 250-point margin converted. Hardcoded rather than
     // asked of `impsFor`, which is what makes this catch a strip showing raw points:
     // computing the expectation through the same function the component uses would
@@ -287,7 +297,8 @@ describe("the fixed score during a session", () => {
       }),
     });
 
-    expect(text()).toContain("Settled (IMPs) 0/2");
+    expect(pips()).toEqual(["once", "none"]);
+    expect(text()).toContain("IMPs");
     expect(text()).toContain("Points");
     expect(text()).toContain("+420");
   });
@@ -311,7 +322,8 @@ describe("the fixed score during a session", () => {
       }),
     });
 
-    expect(text()).toContain("Settled 1/1");
+    expect(pips()).toEqual(["both"]);
+    expect(text()).toContain("Settled");
     expect(text()).not.toContain("Points");
   });
 
