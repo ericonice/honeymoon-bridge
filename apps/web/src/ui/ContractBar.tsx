@@ -366,11 +366,10 @@ function BoardPips({
   summary,
 }: {
   /**
-   * Grow as large as the figures beside them are tall, `RING_MAX`, packed close
-   * together, and shrink only when there are too many boards to fit — the ordinary
-   * strip. **Height rather than width** was asked for: spread across the row they read
-   * as scattered, where packed and tall they read as one object. False on the compact
-   * strip, whose one line wraps and has no spare width to give.
+   * Up to `RING_MAX` a ring, packed close together, shrinking only when there are too
+   * many boards to fit — the ordinary strip. They were spread across the row first and
+   * read as scattered, then grown to the height of the figures beside them, then brought
+   * back down: packed, small and filled is what was picked.
    */
   readonly fill: boolean;
   readonly summary: DuplicateSummary;
@@ -396,6 +395,15 @@ function BoardPips({
               className={`aspect-square overflow-visible ${fill ? "min-w-0 flex-1" : "w-5"}`}
               style={fill ? { maxWidth: RING_MAX } : undefined}
             >
+              {/* **Filled as well as edged**: a settled board is a solid disc, a board played
+                  once has its left half washed in, so the three states differ in shape and
+                  weight at once — chosen from mockups over a softer fill, a fill for settled
+                  boards only, and one that fills from the bottom. */}
+              {runs === 1 ? (
+                <path d="M12 1.5 A10.5 10.5 0 0 0 12 22.5 Z" fill={BOARD_HALF} />
+              ) : runs === 2 ? (
+                <circle cx="12" cy="12" r="10.5" fill={BOARD_INK} />
+              ) : null}
               <circle cx="12" cy="12" r="10.5" fill="none" stroke="rgb(255 255 255 / 0.35)" strokeWidth="1.5" />
               {runs === 1 ? (
                 <path d="M12 1.5 A10.5 10.5 0 0 0 12 22.5" fill="none" stroke={BOARD_INK} strokeWidth="3" />
@@ -410,7 +418,10 @@ function BoardPips({
                 textAnchor="middle"
                 fontSize="11"
                 fontWeight="600"
-                fill={runs === 0 ? "rgb(255 255 255 / 0.45)" : "rgb(255 255 255 / 0.9)"}
+                fill={
+                  // Dark on the solid disc, where white would sit on light blue.
+                  runs === 0 ? "rgb(255 255 255 / 0.45)" : runs === 2 ? BOARD_NUMBER_ON_FILL : "rgb(255 255 255 / 0.95)"
+                }
               >
                 {board.board + 1}
               </text>
@@ -422,11 +433,17 @@ function BoardPips({
   );
 }
 
-/** A little under the two figure lines beside the rings — see `SessionRows`. */
-const RING_MAX = 30;
+/** Chosen at the size the 8-board mockup drew them, for every session — see `SessionRows`. */
+const RING_MAX = 22;
 
 /** Sky-300, the draw's turn-track blue, for the bold half and the closed ring — see `BoardPips`. */
 const BOARD_INK = "#7dd3fc";
+
+/** The same blue, washed, for the left half of a board played once. */
+const BOARD_HALF = "rgb(125 211 252 / 0.35)";
+
+/** The strip's own dark navy, for a board's number on its solid disc. */
+const BOARD_NUMBER_ON_FILL = "#0f263f";
 
 /** What the settled figure is in — "IMPs" under IMPs, otherwise points decided so far. */
 function settledLabel(summary: DuplicateSummary): string {
