@@ -465,23 +465,26 @@ function SessionRows({
           total used to lead and is honest arithmetic rather than a standing: a board is
           worth the difference between its two runs, so until a stock comes back this
           seat's figure on it is mostly what the cards were. See `sessionSplit`. */}
-      {/* The rings on the left, as tall as the figures stacked on the right — they take
-          the strip's height rather than its width, so they can be big and still sit
-          together. */}
+      {/* The rings on the left; the figures on the right as a small two-column table.
+          **Labels in one column, numbers right-aligned in the other** — as two
+          right-aligned strings, each label sat wherever its number's width put it, so
+          "IMPs" and "Points" never lined up. **And the settled figure is the headline**:
+          it is the session's result, where Points is a running total that settles
+          nothing, and the two were drawn at the same size in nearly the same grey. */}
       <div className="flex items-center justify-between gap-3 text-white/40">
         <BoardPips fill summary={summary} />
-        <div className="flex shrink-0 flex-col items-end">
-          <p>
-            {settledLabel(summary)}{" "}
-            <span className="font-semibold tabular-nums text-white/90">{signed(split.settled)}</span>
-          </p>
+        <div className="grid shrink-0 grid-cols-[auto_auto] items-baseline gap-x-3">
+          <span>{settledLabel(summary)}</span>
+          <span className="text-right text-lg leading-tight font-semibold tabular-nums text-white">
+            {signed(split.settled)}
+          </span>
           {pointsWorthShowing(summary) ? (
-            // Its label beside its figure, like the settled figure above it, so the two
-            // read as a pair down that edge with the rings alone on the left.
-            <p className="flex items-baseline gap-1">
-              <span>Points</span>
-              <span className="tabular-nums text-white/60">{signed(runningPoints(summary, view))}</span>
-            </p>
+            <>
+              <span className="text-xs">Points</span>
+              <span className="text-right text-xs tabular-nums text-white/55">
+                {signed(runningPoints(summary, view))}
+              </span>
+            </>
           ) : null}
         </div>
       </div>

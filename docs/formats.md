@@ -1520,7 +1520,12 @@ strip's height: close to the IMPs and Points lines stacked beside them (36px at 
 to 30px), shrinking only when a session has too many boards to fit. **Then filled, and smaller**:
 picked from mockups of five fills, a settled board is a solid blue disc with its number in the strip's
 navy and a board played once has its left half washed blue, at 22px — the size the 8-board mockup drew.
-Turned down beside it: a softer fill, a fill for settled boards only, and one filling from the bottom. It took several rounds of mockups: filled circles came first and were liked for the open ring
+Turned down beside it: a softer fill, a fill for settled boards only, and one filling from the bottom.
+**The figures beside them became a small table with IMPs as the headline.** Drawn as two right-aligned
+strings, each label sat where its number's width put it, so "IMPs" and "Points" never lined up, and the
+two were the same size in nearly the same grey although IMPs is the session's result and Points settles
+nothing. Labels now share a column and numbers right-align in another; the settled figure is 18px bold
+white, Points 12px and dim. The same goes for "Settled" in a points-scored session. It took several rounds of mockups: filled circles came first and were liked for the open ring
 and the visible half; bars, numbered squares, a deal track and two-part rings were drawn and turned down
 for them; the edge-only blue version was then picked from variations on the circles. The label is
 there because four rings do not say what they count. **Nothing marks the board on the table** — in
