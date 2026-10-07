@@ -8,5 +8,5 @@
     "declaration": false,
     "sourceMap": false
   },
-  "include": ["bench", "src", "test", "vite.config.ts", "vitest.config.ts"]
+  "include": ["bench", "functions", "src", "test", "vite.config.ts", "vitest.config.ts"]
 }

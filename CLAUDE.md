@@ -302,7 +302,9 @@ Each of these was learnt more than once; the docs have the cases.
 - **Two places answering one question will drift.** Resolve it once and hand both the answer.
 - **A field added to something a Durable Object persists is a migration**, whether or not anybody writes
   one — repair on read.
-- **Never request a plain hashed asset path while deploying.** See `docs/deploy.md`.
+- **A missing asset must never be cacheable.** It broke the live site three times, until
+  `apps/web/functions/assets/[[path]].ts` made a miss a `no-store` 404; see `docs/deploy.md` before
+  touching it or `public/_headers`.
 - **The component is the account with something at stake.** When a note in `docs/` disagrees with the
   code's own doc comment, fix the note.
 
@@ -315,5 +317,4 @@ table, gated on an account. Matches report through an outbox to the server, whic
 Elo-style rating anchored on the bot, a leaderboard and achievements. The live app is
 `honeymoon-bridge.ericonice.com`, with an iOS wrapper synced from the same build.
 
-Open questions and known gaps are listed at the end of `docs/bot.md` ("Open threads"), with the
-deploy-cache fix still to make in `docs/deploy.md`.
+Open questions and known gaps are listed at the end of `docs/bot.md` ("Open threads").

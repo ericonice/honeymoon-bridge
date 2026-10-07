@@ -69,8 +69,30 @@ falling back to the shell** — a hashed asset that does not exist is not a rout
 the app. It is untested because getting Pages' precedence wrong would break every asset request, and it
 should be proved on a *preview* branch deploy before it goes near `main`.
 
-Recovery is unchanged and it works: rebuild — the build stamp changes, so the content hash changes —
-and redeploy, which orphans the poisoned path.
+**Fixed, and not the way proposed above.** A `_redirects` 404 would not have helped: Pages applies
+`_headers` by path, so a 404 served at `/assets/x.js` still matches `/assets/*` and is cached for a year
+just the same — the poison changes from the shell to a 404 and the path is still dead. The cache has to
+depend on whether the file was *found*, which no rule keyed on the path can see.
+
+`apps/web/functions/assets/[[path]].ts` is a Pages Function that answers every `/assets/*` request: it
+asks `ASSETS` for the file, and an HTML answer or a non-ok one means "no such file" (nothing under
+`/assets/` is HTML), which it returns as a plain **404 with `Cache-Control: no-store`**. A file that
+exists goes out with the year's `immutable` header the Function sets itself, since `_headers` does not
+apply to a Function's responses.
+
+**The preview deploy found a real bug before it shipped**: Pages' own `304 Not Modified` read as "not
+ok" and became a 404, so a reload revalidating the app's script would have broken it. The fix is better
+than passing 304s through: the Function strips `If-None-Match` and `If-Modified-Since` before asking
+Pages and answers the browser's condition itself — because a browser holding a poisoned copy sends the
+*shell's* ETag, and a forwarded condition would let Pages confirm the poison as unchanged.
+`test/assetFunction.test.ts` pins all four cases; the poisoned-ETag one was checked by reverting.
+
+Proved on a preview branch (`asset-404-test`) before `main`, as the paragraph above asked: existing JS
+and CSS 200 with the year header, missing assets 404 `no-store`, revalidation 304, `/`, app routes and
+`sw.js` untouched.
+
+Recovery from an old poisoning is unchanged and still works: rebuild — the build stamp changes, so the
+content hash changes — and redeploy, which orphans the poisoned path.
 
 The order that is actually safe: deploy, verify on the `*.pages.dev` alias, then probe the domain
 with `?v=<timestamp>` and check `content-type`, and only then touch the plain path. Recovery is a

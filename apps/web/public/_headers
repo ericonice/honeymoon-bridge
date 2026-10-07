@@ -13,6 +13,13 @@
 # Content-hashed filenames, so a changed file is a changed URL and a year is
 # safe. This is the only reason a phone on cellular does not refetch the whole
 # app on every launch.
+#
+# **Superseded by `functions/assets/[[path]].ts`**, which answers every
+# `/assets/*` request and sets this same header itself — `_headers` does not
+# apply to a Function's responses. Kept so the intent is stated where anyone
+# reading this file looks for it. The Function exists because this rule, keyed
+# on the path, also gave a year's cache to the app's shell whenever Pages served
+# it for a missing asset; see `docs/deploy.md`.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
