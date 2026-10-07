@@ -1514,7 +1514,10 @@ board is settled — never filled — in the draw's sky blue, the one colour wit
 strip. It went to white for one release and came back once the glow on the run just played was
 removed: that glow, not the blue, was what read badly. **Then the rings grew and took their board numbers**: each fills
 the row's spare width up to 30px and they spread across what is left, with the board's number inside,
-so a ring on the strip matches a row on the pad. The compact strip keeps them small on its one line. It took several rounds of mockups: filled circles came first and were liked for the open ring
+so a ring on the strip matches a row on the pad. The compact strip keeps them small on its one line.
+**Spread across the row they read as scattered**, so they were packed close instead and given the
+strip's height: as tall as the IMPs and Points lines stacked beside them (36px), shrinking only when a
+session has too many boards to fit. It took several rounds of mockups: filled circles came first and were liked for the open ring
 and the visible half; bars, numbered squares, a deal track and two-part rings were drawn and turned down
 for them; the edge-only blue version was then picked from variations on the circles. The label is
 there because four rings do not say what they count. **Nothing marks the board on the table** — in

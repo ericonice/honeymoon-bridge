@@ -366,9 +366,10 @@ function BoardPips({
   summary,
 }: {
   /**
-   * Grow to fill the row's spare width, up to `RING_MAX` a ring and spread across what
-   * is left beyond that — the ordinary strip, where the rings have the line to
-   * themselves beside the figure. False on the compact
+   * Grow as large as the figures beside them are tall, `RING_MAX`, packed close
+   * together, and shrink only when there are too many boards to fit — the ordinary
+   * strip. **Height rather than width** was asked for: spread across the row they read
+   * as scattered, where packed and tall they read as one object. False on the compact
    * strip, whose one line wraps and has no spare width to give.
    */
   readonly fill: boolean;
@@ -382,7 +383,7 @@ function BoardPips({
       <span
         role="img"
         aria-label={`${settled} of ${summary.boards.length} boards settled, ${once} played once`}
-        className={`flex items-center ${fill ? "min-w-0 flex-1 justify-between gap-1.5 pr-3" : "gap-1"}`}
+        className={`flex items-center ${fill ? "min-w-0 flex-1 gap-1" : "gap-1"}`}
       >
         {summary.boards.map((board) => {
           const runs = Math.min(board.played.length, 2);
@@ -421,8 +422,8 @@ function BoardPips({
   );
 }
 
-/** The most a ring grows to when there is room — a few boards in a session. */
-const RING_MAX = 30;
+/** As tall as the two figure lines beside the rings — see `SessionRows`. */
+const RING_MAX = 36;
 
 /** Sky-300, the draw's turn-track blue, for the bold half and the closed ring — see `BoardPips`. */
 const BOARD_INK = "#7dd3fc";
@@ -447,21 +448,26 @@ function SessionRows({
           total used to lead and is honest arithmetic rather than a standing: a board is
           worth the difference between its two runs, so until a stock comes back this
           seat's figure on it is mostly what the cards were. See `sessionSplit`. */}
-      <p className="flex items-center justify-between gap-2 text-white/40">
+      {/* The rings on the left, as tall as the figures stacked on the right — they take
+          the strip's height rather than its width, so they can be big and still sit
+          together. */}
+      <div className="flex items-center justify-between gap-3 text-white/40">
         <BoardPips fill summary={summary} />
-        <span className="shrink-0">
-          {settledLabel(summary)}{" "}
-          <span className="font-semibold tabular-nums text-white/90">{signed(split.settled)}</span>
-        </span>
-      </p>
-      {pointsWorthShowing(summary) ? (
-        // Its label beside its figure on the right, like the settled figure above it,
-        // so the two read as a pair down that edge with the pips alone on the left.
-        <p className="flex items-baseline justify-end gap-1 text-white/40">
-          <span>Points</span>
-          <span className="tabular-nums text-white/60">{signed(runningPoints(summary, view))}</span>
-        </p>
-      ) : null}
+        <div className="flex shrink-0 flex-col items-end">
+          <p>
+            {settledLabel(summary)}{" "}
+            <span className="font-semibold tabular-nums text-white/90">{signed(split.settled)}</span>
+          </p>
+          {pointsWorthShowing(summary) ? (
+            // Its label beside its figure, like the settled figure above it, so the two
+            // read as a pair down that edge with the rings alone on the left.
+            <p className="flex items-baseline gap-1">
+              <span>Points</span>
+              <span className="tabular-nums text-white/60">{signed(runningPoints(summary, view))}</span>
+            </p>
+          ) : null}
+        </div>
+      </div>
     </>
   );
 }
