@@ -422,8 +422,8 @@ function BoardPips({
   );
 }
 
-/** As tall as the two figure lines beside the rings — see `SessionRows`. */
-const RING_MAX = 36;
+/** A little under the two figure lines beside the rings — see `SessionRows`. */
+const RING_MAX = 30;
 
 /** Sky-300, the draw's turn-track blue, for the bold half and the closed ring — see `BoardPips`. */
 const BOARD_INK = "#7dd3fc";
