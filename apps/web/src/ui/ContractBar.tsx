@@ -361,16 +361,28 @@ function FieldFigures({ summary }: { readonly summary: FieldSummary }): React.JS
  * working out which board you are on is the player's job, and every surface here leaves
  * it to them.
  */
-function BoardPips({ summary }: { readonly summary: DuplicateSummary }): React.JSX.Element {
+function BoardPips({
+  fill,
+  summary,
+}: {
+  /**
+   * Grow to fill the row's spare width, up to `RING_MAX` a ring and spread across what
+   * is left beyond that — the ordinary strip, where the rings have the line to
+   * themselves beside the figure. False on the compact
+   * strip, whose one line wraps and has no spare width to give.
+   */
+  readonly fill: boolean;
+  readonly summary: DuplicateSummary;
+}): React.JSX.Element {
   const settled = summary.closed;
   const once = summary.boards.filter((board) => board.played.length === 1).length;
   return (
-    <span className="inline-flex items-center gap-2">
+    <span className={`flex items-center gap-2 ${fill ? "min-w-0 flex-1" : "inline-flex"}`}>
       <span className="text-white/40">Boards</span>
       <span
         role="img"
         aria-label={`${settled} of ${summary.boards.length} boards settled, ${once} played once`}
-        className="inline-flex items-center gap-2"
+        className={`flex items-center ${fill ? "min-w-0 flex-1 justify-between gap-1.5 pr-3" : "gap-1"}`}
       >
         {summary.boards.map((board) => {
           const runs = Math.min(board.played.length, 2);
@@ -378,18 +390,29 @@ function BoardPips({ summary }: { readonly summary: DuplicateSummary }): React.J
             <svg
               key={board.board}
               data-pip={["none", "once", "both"][runs]}
-              width="15"
-              height="15"
-              viewBox="0 0 15 15"
+              viewBox="0 0 24 24"
               aria-hidden="true"
-              className="overflow-visible"
+              className={`aspect-square overflow-visible ${fill ? "min-w-0 flex-1" : "w-5"}`}
+              style={fill ? { maxWidth: RING_MAX } : undefined}
             >
-              <circle cx="7.5" cy="7.5" r="6" fill="none" stroke="rgb(255 255 255 / 0.35)" strokeWidth="1.2" />
+              <circle cx="12" cy="12" r="10.5" fill="none" stroke="rgb(255 255 255 / 0.35)" strokeWidth="1.5" />
               {runs === 1 ? (
-                <path d="M7.5 1.5 A6 6 0 0 0 7.5 13.5" fill="none" stroke={BOARD_INK} strokeWidth="2.4" />
+                <path d="M12 1.5 A10.5 10.5 0 0 0 12 22.5" fill="none" stroke={BOARD_INK} strokeWidth="3" />
               ) : runs === 2 ? (
-                <circle cx="7.5" cy="7.5" r="6" fill="none" stroke={BOARD_INK} strokeWidth="2.4" />
+                <circle cx="12" cy="12" r="10.5" fill="none" stroke={BOARD_INK} strokeWidth="3" />
               ) : null}
+              {/* The board's own number, matching the pad's rows. Brighter once the board
+                  has a run in, so an untouched board stays as quiet as its rim. */}
+              <text
+                x="12"
+                y="16"
+                textAnchor="middle"
+                fontSize="11"
+                fontWeight="600"
+                fill={runs === 0 ? "rgb(255 255 255 / 0.45)" : "rgb(255 255 255 / 0.9)"}
+              >
+                {board.board + 1}
+              </text>
             </svg>
           );
         })}
@@ -397,6 +420,9 @@ function BoardPips({ summary }: { readonly summary: DuplicateSummary }): React.J
     </span>
   );
 }
+
+/** The most a ring grows to when there is room — a few boards in a session. */
+const RING_MAX = 30;
 
 /** Sky-300, the draw's turn-track blue, for the bold half and the closed ring — see `BoardPips`. */
 const BOARD_INK = "#7dd3fc";
@@ -422,8 +448,8 @@ function SessionRows({
           worth the difference between its two runs, so until a stock comes back this
           seat's figure on it is mostly what the cards were. See `sessionSplit`. */}
       <p className="flex items-center justify-between gap-2 text-white/40">
-        <BoardPips summary={summary} />
-        <span>
+        <BoardPips fill summary={summary} />
+        <span className="shrink-0">
           {settledLabel(summary)}{" "}
           <span className="font-semibold tabular-nums text-white/90">{signed(split.settled)}</span>
         </span>
@@ -486,7 +512,7 @@ function SessionFigures({
   return (
     <>
       <span className="whitespace-nowrap">{ORDER_LABEL[summary.schedule]}</span>
-      <BoardPips summary={summary} />
+      <BoardPips fill={false} summary={summary} />
       <span className="whitespace-nowrap">
         {settledLabel(summary)}{" "}
         <span className="font-semibold tabular-nums text-white/90">

@@ -118,8 +118,13 @@ describe("the fixed score during a session", () => {
     expect(text()).toContain("+250");
     // The You / opponent header belongs to a two-column standing.
     expect(screen.queryByText("Computer")).toBeNull();
-    // No count of boards — the "Boards" label in front of the rings is not one.
-    expect(text()).not.toMatch(/Boards\s*\d/);
+    // No count of boards — the "Boards" label in front of the rings is not one, and the
+    // numbers inside the rings are each board's own, so they are left out of the reading.
+    const strip = document.body.cloneNode(true) as HTMLElement;
+    strip.querySelectorAll('[role="img"]').forEach((rings) => {
+      rings.remove();
+    });
+    expect((strip.textContent ?? "").replace(/\s+/g, " ")).not.toMatch(/Boards\s*\d/);
   });
 
   it("shows a negative score as negative rather than as the opponent's", () => {
@@ -326,6 +331,22 @@ describe("the fixed score during a session", () => {
     expect(pips()).toEqual(["both"]);
     expect(text()).toContain("Settled");
     expect(text()).not.toContain("Points");
+  });
+
+  /**
+   * Each ring carries its board's number, so a ring on the strip can be matched to a row
+   * on the pad — "board 3 is the open one". Numbering every board is not naming the one
+   * on the table: nothing marks it.
+   */
+  it("numbers each ring by its board, in board order", () => {
+    show({
+      kind: "duplicate",
+      summary: session({
+        boards: [board(), board({ board: 1 }), board({ board: 2 })],
+      }),
+    });
+    const numbers = [...document.querySelectorAll("[data-pip]")].map((ring) => ring.textContent);
+    expect(numbers).toEqual(["1", "2", "3"]);
   });
 
   it("does not name which board it is", () => {
