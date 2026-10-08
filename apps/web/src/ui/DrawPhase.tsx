@@ -115,8 +115,12 @@ function ChoiceCard({
    * until the next turn's own flight landed.
    */
   readonly empty: boolean;
-  /** What this card is, or null when the turn is not yours. */
-  readonly label: string | null;
+  /**
+   * What tapping this card does, or null when the turn is not yours — "Keep K♥",
+   * "Take unseen". It said what the card *was* ("Face up", "Unseen"), which is the one
+   * thing already visible; the question every turn asks is what to do.
+   */
+  readonly label: React.ReactNode | null;
   readonly onTake: (() => void) | null;
   readonly slotRef: React.RefObject<HTMLDivElement | null>;
 }): React.JSX.Element {
@@ -214,6 +218,29 @@ const SPENT_DOT: Record<DrawChoice, string> = {
   "took-second": "bg-violet-400",
 };
 
+/**
+ * What the two colours on the turn tracks mean, said once under yours.
+ *
+ * The walkthrough explained them on a first deal and nothing did afterwards, so a dot's
+ * meaning had to be remembered. Shown on every turn rather than only once a choice has
+ * been made, so the screen does not grow a line partway through the draw. One key for
+ * both tracks: the colours mean the same thing on theirs.
+ */
+function TrackKey(): React.JSX.Element {
+  return (
+    <p className="flex items-center gap-3 text-[0.65rem] text-white/40">
+      <span className="inline-flex items-center gap-1">
+        <span className={`h-1.5 w-1.5 rounded-full ${SPENT_DOT["kept-first"]}`} />
+        kept face up
+      </span>
+      <span className="inline-flex items-center gap-1">
+        <span className={`h-1.5 w-1.5 rounded-full ${SPENT_DOT["took-second"]}`} />
+        took unseen
+      </span>
+    </p>
+  );
+}
+
 /** One seat's draw turns, oldest first. Public: the choice is, the cards are not. */
 function choicesFor(view: PlayerView, seat: PlayerId): DrawChoice[] {
   return view.drawTurns.filter((turn) => turn.by === seat).map((turn) => turn.choice);
@@ -242,7 +269,7 @@ function TurnTrack({
   const taken = choices.length;
 
   return (
-    <div className="flex items-center gap-1">
+    <div data-track className="flex items-center gap-1">
       {Array.from({ length: TURNS_PER_PLAYER }, (_, index) => {
         const choice = choices[index];
         if (index === taken && live) {
@@ -855,7 +882,15 @@ export function DrawPhase({
         <ChoiceCard
           card={shown}
           empty={slotEmpty}
-          label={decidable ? "Face up" : null}
+          label={
+            !decidable ? null : shown === null ? (
+              "Keep"
+            ) : (
+              <>
+                Keep <CardText card={shown} on="dark" />
+              </>
+            )
+          }
           slotRef={oneRef}
           onTake={
             decidable
@@ -868,7 +903,7 @@ export function DrawPhase({
         <ChoiceCard
           card={null}
           empty={slotEmpty}
-          label={decidable ? "Unseen" : null}
+          label={decidable ? "Take unseen" : null}
           slotRef={twoRef}
           onTake={
             decidable
@@ -883,6 +918,7 @@ export function DrawPhase({
       <div ref={youRef} className="flex flex-col items-center gap-1">
         <SeatLabel active={decidable} name="You" rating={ratings.mine} vulnerable={vulnerable[view.me]} />
         <TurnTrack choices={choicesFor(view, view.me)} live={decidable} />
+        <TrackKey />
       </div>
 
       {/* Where cards headed for a hand are aimed: yours pinned to the bottom of

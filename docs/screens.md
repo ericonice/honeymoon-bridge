@@ -587,3 +587,11 @@ quantity beside a column of placings.
   still promising to change it. A setting that lies is worse than one that is merely unanswered.
 
 - **Turn clock.** None in v1. Revisit if the 26-turn draw phase drags.
+
+**The draw's two cards say what taking them does, and the turn-track colours are keyed.** "Face up"
+and "Unseen" described what was already visible; the question every turn asks is what to do, so the
+labels became "Keep K♥" — naming the card, through `CardText` so a red suit keeps its ink — and "Take
+unseen". And the dot colours (blue kept face up, violet took unseen) were explained once by the
+walkthrough and never again, so a one-line key sits under your track on every turn, drawn whether or
+not a turn has been spent so the screen never grows a line. `test/turnTrack.test.ts` scopes its dot
+counts to `[data-track]` for that reason — the key draws a dot of each colour too.

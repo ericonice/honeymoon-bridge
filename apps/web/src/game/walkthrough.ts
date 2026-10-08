@@ -65,7 +65,7 @@ export interface TourStep {
  * This names the furniture; `drawLessons` above teaches the rules. Two different jobs
  * that were one thing at first, badly: the notes alone explained the game to somebody
  * who could not yet name what they were looking at, because roughly half the screen
- * carries no label. The three cards say "Last discard", "Face up" and "Unseen", but
+ * carries no label. The cards say what taking them does — "Keep K♥", "Take unseen" — but
  * the row of face-down cards along the top does not say whose it is, the piles do not
  * say why they matter, and the row of dots above your own name — your thirteen turns —
  * says nothing at all.
