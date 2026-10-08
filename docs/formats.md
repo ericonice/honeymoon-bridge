@@ -1525,7 +1525,10 @@ Turned down beside it: a softer fill, a fill for settled boards only, and one fi
 strings, each label sat where its number's width put it, so "IMPs" and "Points" never lined up, and the
 two were the same size in nearly the same grey although IMPs is the session's result and Points settles
 nothing. Labels now share a column and numbers right-align in another; the settled figure is 18px bold
-white, Points 12px and dim. The same goes for "Settled" in a points-scored session. It took several rounds of mockups: filled circles came first and were liked for the open ring
+white, Points 12px and dim. The same goes for "Settled" in a points-scored session. **A mirror's strip had the
+same fault and got the same answer**: it was already a two-column table, but Total — what the pair is
+settled on — sat at the size of the two halves that only say where it came from. Total is 18px bold
+now, the halves quieter; Part score is unchanged under its rule. A plain rubber's rows are untouched. It took several rounds of mockups: filled circles came first and were liked for the open ring
 and the visible half; bars, numbered squares, a deal track and two-part rings were drawn and turned down
 for them; the edge-only blue version was then picked from variations on the circles. The label is
 there because four rings do not say what they count. **Nothing marks the board on the table** — in

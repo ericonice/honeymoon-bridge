@@ -137,10 +137,18 @@ function StandingRow({
   label,
   outOf,
   outOfWord,
+  tone = "plain",
   values,
   view,
 }: {
   readonly label: string;
+  /**
+   * How loud the row is. **"headline"** for the one figure that decides the match —
+   * a mirror's Total, which is what the pair is settled on — drawn large and white the
+   * way a Replay session's IMPs are; **"quiet"** for the rows that only say where it
+   * came from, a mirror's two halves. A rubber's rows are all "plain", as they were.
+   */
+  readonly tone?: "headline" | "plain" | "quiet";
   /**
    * Null for a game that has not been played yet, drawn as dashes.
    *
@@ -176,16 +184,22 @@ function StandingRow({
           ? `${values[player]} of ${outOf}`
           : `${values[player]}/${outOf}`;
 
+  const ink =
+    values === null
+      ? { me: "text-white/25", them: "text-white/25" }
+      : tone === "headline"
+        ? { me: "text-white", them: "text-white/80" }
+        : tone === "quiet"
+          ? { me: "text-white/60", them: "text-white/45" }
+          : { me: "", them: "text-white/60" };
+  const size = tone === "headline" ? "text-lg leading-tight font-semibold" : "";
+
   return (
     <p className="flex items-baseline justify-between gap-2">
-      <span className="text-white/55">{label}</span>
+      <span className={tone === "quiet" ? "text-white/40" : "text-white/55"}>{label}</span>
       <span className="flex gap-2">
-        <span className={`${CELL} ${values === null ? "text-white/25" : ""}`}>
-          {figure(view.me)}
-        </span>
-        <span className={`${CELL} ${values === null ? "text-white/25" : "text-white/60"}`}>
-          {figure(view.opponent)}
-        </span>
+        <span className={`${CELL} ${size} ${ink.me}`}>{figure(view.me)}</span>
+        <span className={`${CELL} ${size} ${ink.them}`}>{figure(view.opponent)}</span>
       </span>
     </p>
   );
@@ -757,6 +771,9 @@ function StandingLines({
               far. */}
           <StandingRow
             label="Total"
+            // The headline in a mirror, which is settled on it; a rubber's Total stays
+            // as it was.
+            tone={pair === null ? "plain" : "headline"}
             values={pairTotal(pair?.earlier ?? null, totalScore(standing.rubber))}
             view={view}
           />
@@ -768,11 +785,13 @@ function StandingLines({
             <>
               <StandingRow
                 label="1st half"
+                tone="quiet"
                 values={pair.half === 1 ? totalScore(standing.rubber) : pair.earlier}
                 view={view}
               />
               <StandingRow
                 label="2nd half"
+                tone="quiet"
                 values={pair.half === 2 ? totalScore(standing.rubber) : null}
                 view={view}
               />
