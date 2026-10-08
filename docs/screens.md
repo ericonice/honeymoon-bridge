@@ -595,3 +595,13 @@ unseen". And the dot colours (blue kept face up, violet took unseen) were explai
 walkthrough and never again, so a one-line key sits under your track on every turn, drawn whether or
 not a turn has been spent so the screen never grows a line. `test/turnTrack.test.ts` scopes its dot
 counts to `[data-track]` for that reason — the key draws a dot of each colour too.
+
+**The draw screen is two groups now, the table and your decision.** It spread four groups evenly down
+its height — their side, the piles, the choice, yours — which put the piles, the largest and loudest
+thing there while rarely deciding anything, above the two cards that are the decision, with a band of
+empty table between each. Picked from four mocked layouts: their cards, turns and name now sit with the
+piles in one compact group at the top, and the choice with your name, turns and key is one group centred
+in what is left. **The piles kept their counts on the cards**, the reason the earlier compact-strip
+attempt failed, and shrank to two-thirds (scaled rather than redrawn, so layering, count and flight
+targets all come along) with a lighter badge. Turned down beside it: piles either side of the choice
+cards, and the counts as a line of text.

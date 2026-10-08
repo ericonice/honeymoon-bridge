@@ -755,7 +755,7 @@ export function DrawPhase({
       // cards in flight are positioned against this box and pass beyond its
       // edges on the way to a hand, so a scrollbar appeared on every turn. The
       // sizes below are what has to keep this fitting instead.
-      className="relative flex flex-1 flex-col items-center justify-between px-4 py-3"
+      className="relative flex flex-1 flex-col items-center px-4 py-3"
     >
       <div className="flex flex-col items-center gap-1">
         {/* Their hand as a growing row of backs — except while their cards are
@@ -852,20 +852,21 @@ export function DrawPhase({
               `min-h-10` holds the band's height, so nothing below it moved when this
               went. */}
         </div>
-      </div>
 
-      {/* Centered like every other row on this screen, rather than pinned to the
-          true left and right edges: that spread the piles across the full width with
-          a dead gap between them, out of step with the opponent's pair above and the
-          choices below. Close together instead, the way a stock and a waste pile sit
-          side by side on a real table — neither is a tap target, so proximity here can
-          never be read as a choice. */}
-      <div ref={pilesRef} className="flex items-start justify-center gap-6">
-        <DrawDeck
-          remaining={view.stockRemaining - (pending === null ? 0 : 1)}
-          stackRef={deckRef}
-        />
-        <DiscardPile count={view.drawTurns.length} label="discarded" stackRef={discardRef} />
+        {/* Centered like every other row on this screen, rather than pinned to the
+            true left and right edges: that spread the piles across the full width with
+            a dead gap between them, out of step with the opponent's pair above and the
+            choices below. Close together instead, the way a stock and a waste pile sit
+            side by side on a real table — neither is a tap target, so proximity here can
+            never be read as a choice. */}
+        <div ref={pilesRef} className="mt-2 flex items-start justify-center gap-4">
+          <DrawDeck
+            compact
+            remaining={view.stockRemaining - (pending === null ? 0 : 1)}
+            stackRef={deckRef}
+          />
+          <DiscardPile compact count={view.drawTurns.length} label="discarded" stackRef={discardRef} />
+        </div>
       </div>
 
       {/* The decision itself, as the sentence it is: a turn offers you these cards
@@ -878,47 +879,55 @@ export function DrawPhase({
           it is takeable from where it lies rather than being copied down here, and a
           copy would have to fly back to the pile every time it went untaken,
           animating a card that never moved. */}
-      <div ref={choicesRef} className="flex items-start justify-center gap-8">
-        <ChoiceCard
-          card={shown}
-          empty={slotEmpty}
-          label={
-            !decidable ? null : shown === null ? (
-              "Keep"
-            ) : (
-              <>
-                Keep <CardText card={shown} on="dark" />
-              </>
-            )
-          }
-          slotRef={oneRef}
-          onTake={
-            decidable
-              ? () => {
-                  onDecide("first");
-                }
-              : null
-          }
-        />
-        <ChoiceCard
-          card={null}
-          empty={slotEmpty}
-          label={decidable ? "Take unseen" : null}
-          slotRef={twoRef}
-          onTake={
-            decidable
-              ? () => {
-                  onDecide("second");
-                }
-              : null
-          }
-        />
-      </div>
+      {/* **Your decision and your own turns are one group, centred in what is left.**
+          The screen used to spread four groups evenly down its height — their side,
+          the piles, the choice, yours — which left the two cards that are the decision
+          below the piles and a band of empty table between every group. Now the table
+          (their cards, their turns, the piles) is one compact group at the top and
+          this is the other, so the decision has the middle of the screen. */}
+      <div className="my-auto flex flex-col items-center gap-3">
+        <div ref={choicesRef} className="flex items-start justify-center gap-8">
+          <ChoiceCard
+            card={shown}
+            empty={slotEmpty}
+            label={
+              !decidable ? null : shown === null ? (
+                "Keep"
+              ) : (
+                <>
+                  Keep <CardText card={shown} on="dark" />
+                </>
+              )
+            }
+            slotRef={oneRef}
+            onTake={
+              decidable
+                ? () => {
+                    onDecide("first");
+                  }
+                : null
+            }
+          />
+          <ChoiceCard
+            card={null}
+            empty={slotEmpty}
+            label={decidable ? "Take unseen" : null}
+            slotRef={twoRef}
+            onTake={
+              decidable
+                ? () => {
+                    onDecide("second");
+                  }
+                : null
+            }
+          />
+        </div>
 
-      <div ref={youRef} className="flex flex-col items-center gap-1">
-        <SeatLabel active={decidable} name="You" rating={ratings.mine} vulnerable={vulnerable[view.me]} />
-        <TurnTrack choices={choicesFor(view, view.me)} live={decidable} />
-        <TrackKey />
+        <div ref={youRef} className="flex flex-col items-center gap-1">
+          <SeatLabel active={decidable} name="You" rating={ratings.mine} vulnerable={vulnerable[view.me]} />
+          <TurnTrack choices={choicesFor(view, view.me)} live={decidable} />
+          <TrackKey />
+        </div>
       </div>
 
       {/* Where cards headed for a hand are aimed: yours pinned to the bottom of
