@@ -3,6 +3,7 @@ import type { MatchFormat, Pair, PlayerId, PlayerView, RubberState } from "@hb/e
 import { matchNoun } from "../game/labels.js";
 import type { DealRecord } from "../game/session.js";
 import { ContractText } from "./CardText.js";
+import { MirrorPad } from "./MirrorPad.js";
 import { dealResultText, resultMark } from "./ScoreRows.js";
 
 export interface ScorepadProps {
@@ -12,6 +13,11 @@ export interface ScorepadProps {
    */
   readonly format: MatchFormat;
   readonly history: readonly DealRecord[];
+  /**
+   * Opens a mirror's board on its own page. Rows offer it only once `mirrorBoardAt`
+   * says the board will not come back; absent, no row offers anything.
+   */
+  readonly onOpenBoard?: (at: number) => void;
   readonly opponentName: string;
   /** What the earlier game came to, bonus included. Null unless there is one. */
   readonly previousPoints: Pair<number> | null;
@@ -474,16 +480,29 @@ function TwoGames({
 export function Scorepad({
   format,
   history,
+  onOpenBoard,
   opponentName,
   previous,
   previousPoints,
   rubber,
   view,
 }: ScorepadProps): React.JSX.Element {
-  // A two-game match is about the *pair* from its first deal, so both columns are there
-  // from the start with the second empty. A rubber's replay only becomes a pair once
-  // there is an earlier game to put in the left column.
-  if (format === "mirror" || previous.length > 0) {
+  // A mirror is a board a row, each played once from each side — see `MirrorPad`.
+  if (format === "mirror") {
+    return (
+      <MirrorPad
+        {...(onOpenBoard === undefined ? {} : { onOpenBoard })}
+        opponentName={opponentName}
+        standing={{ history, kind: "rubber", previous, previousPoints, rubber }}
+        view={view}
+      />
+    );
+  }
+
+  // A return match keeps the columns: its earlier game was a different match, kept
+  // nowhere on this device, so its boards have nothing to open onto. It only becomes a
+  // pair once there is an earlier game to put in the left column.
+  if (previous.length > 0) {
     // Which deals belong to which column flips at half time: during the first game the
     // deals in hand *are* the first game, and only afterwards do they become the second.
     const inSecond = previousPoints !== null;

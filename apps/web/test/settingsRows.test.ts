@@ -54,7 +54,6 @@ function settings(playtester: boolean): SettingsOverlayProps {
     onDifficultyChange: noop,
     onDisguiseChange: noop,
     onLeaderboardVisibilityChange: noop,
-    onMatchDetailChange: noop,
     onOpponentChange: noop,
     onPaceChange: noop,
     onPeekingChange: noop,
@@ -64,7 +63,6 @@ function settings(playtester: boolean): SettingsOverlayProps {
     onTapToSelectChange: noop,
     onThemeChange: noop,
     onTrickCountChange: noop,
-    matchDetail: true,
     pace: "fast",
     peeking: false,
     playtester,
@@ -92,7 +90,6 @@ const ORDINARY = [
   "Layout",
   "Game speed",
   "Count the tricks each side needs",
-  "Show the match score after each hand",
   "Sound",
   // How hard it plays is the setting that replaced four, and the one everybody
   // needs. Which *release* they play is a measurement tool and lives behind the

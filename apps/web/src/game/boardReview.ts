@@ -61,13 +61,30 @@ export function reviewKeyOf(board: FieldBoard, me: PlayerId): string {
 }
 
 /**
+ * Where one run of a board played twice is filed: the format, which run, which board.
+ *
+ * Not a seed, because a seed never reaches a client — and a position is enough. A
+ * mirror's second half replays the first's boards in order, so deal `at` of either half
+ * is one board; a Replay session numbers its boards outright. Prefixed by format so it
+ * can never meet a Doop key, or the other format's, in the same map.
+ */
+export function runReviewKey(format: TwoRunFormat, run: 1 | 2, at: number): string {
+  return `${format}:${run}:${at}`;
+}
+
+/** The formats whose boards are played twice and opened as a pair of runs. */
+export type TwoRunFormat = "mirror" | "replay";
+
+/**
  * Keeps every board of this sitting that can be looked back at.
  *
  * **Doop is the one format where this costs nothing**, and that is the rule rather
  * than a fact about this screen: a board here is played once, and `fieldBoardsFor`
  * excludes seeds met in earlier sessions, so nothing learnt from looking back can be
- * spent on a board still to come. In Replay, a mirror or a return match the same
- * facility would hand over the second run, so it is not offered there.
+ * spent on a board still to come. In a return match the same facility would hand over
+ * the second run, so it is not offered there. **A mirror and Replay file every deal but
+ * open a board only once it will not come back** — see `boardRuns.ts`, which is where
+ * that is decided; keeping a first run is harmless, looking at it early is not.
  *
  * Filed at the moment a board is complete, which is the only moment the hands exist
  * to be filed — the reveal shows them and the next deal replaces the state they came
@@ -93,6 +110,77 @@ export function reviewKeyOf(board: FieldBoard, me: PlayerId): string {
  * pad is a modal nested in whatever happens to be around it. Owned at the top it is a
  * sibling of every other overlay, which is what all of them already are.
  */
+/**
+ * Files the run of a board played twice that just finished, if it can be.
+ *
+ * **A position is only an identity within one match**, so the first deal of a fresh
+ * one clears what the last one filed. Without it a new pair's board 3, passed out and
+ * so never filed, would open onto the previous pair's board 3 — hands and an auction
+ * from a different deal under this one's contract. Nothing of the new match can have
+ * been filed by then, so clearing loses nothing.
+ */
+function fileRun(
+  kept: Map<string, BoardReview>,
+  format: TwoRunFormat,
+  where: RunPlace,
+  view: GameSession["view"],
+): void {
+  if (where === "fresh") {
+    for (const key of [...kept.keys()]) {
+      if (key.startsWith(`${format}:`)) {
+        kept.delete(key);
+      }
+    }
+    return;
+  }
+  const key = runReviewKey(format, where.run, where.at);
+  if (kept.has(key)) {
+    return;
+  }
+  const hands = finishedHandsFor(view);
+  if (hands !== null) {
+    kept.set(key, { auction: view.auction, hands, tricks: view.tricksWon });
+  }
+}
+
+/** Which run of which board, or "fresh" at the first deal of a match. */
+type RunPlace = { readonly at: number; readonly run: 1 | 2 } | "fresh";
+
+/**
+ * Which run of which board the deal just finished was, for `fileRun` — or null in a
+ * format that plays nothing twice.
+ *
+ * A mirror's is the last of its half's history, a Replay session's is `lastCompleted`.
+ * Either can name a deal while the *next* one is already being played, which is
+ * harmless — that deal has no thirteen tricks yet, so `finishedHandsFor` declines it.
+ */
+function runOnTable(
+  session: GameSession,
+): { readonly format: TwoRunFormat; readonly where: RunPlace } | null {
+  const { standing } = session;
+  if (standing.kind === "rubber" && session.format === "mirror") {
+    const half = standing.previousPoints === null ? 1 : 2;
+    return {
+      format: "mirror",
+      where:
+        half === 1 && standing.history.length === 0
+          ? "fresh"
+          : { at: standing.history.length - 1, run: half },
+    };
+  }
+  if (standing.kind === "duplicate") {
+    const { dealsPlayed, lastCompleted } = standing.summary;
+    return {
+      format: "replay",
+      where:
+        dealsPlayed === 0 || lastCompleted === null
+          ? "fresh"
+          : { at: lastCompleted.board, run: lastCompleted.replay ? 2 : 1 },
+    };
+  }
+  return null;
+}
+
 export function useBoardReviews(session: GameSession): {
   /** What to hand a pad. */
   readonly reviewing: BoardReviewing;
@@ -103,6 +191,11 @@ export function useBoardReviews(session: GameSession): {
   const kept = useRef<Map<string, BoardReview>>(new Map());
   const [showing, setShowing] = useState<number | null>(null);
   const { standing, view } = session;
+
+  const twice = runOnTable(session);
+  if (twice !== null) {
+    fileRun(kept.current, twice.format, twice.where, view);
+  }
 
   if (standing.kind === "field") {
     const played = standing.summary.results[standing.summary.results.length - 1];

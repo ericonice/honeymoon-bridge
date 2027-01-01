@@ -18,7 +18,9 @@ import { useWakeLock } from "../game/wakeLock.js";
 import { AchievementToast } from "./AchievementToast.js";
 import { AuctionPhase } from "./AuctionPhase.js";
 import type { BoardReviewing } from "../game/boardReview.js";
-import { reviewKeyOf, useBoardReviews } from "../game/boardReview.js";
+import { reviewKeyOf, runReviewKey, useBoardReviews } from "../game/boardReview.js";
+import { RUN_NAMES, twoRunBoardAt } from "../game/boardRuns.js";
+import { matchNoun } from "../game/labels.js";
 import { BoardReview } from "./BoardReview.js";
 import { BiddingOverlay } from "./BiddingOverlay.js";
 import { ClaimConfirm } from "./ClaimConfirm.js";
@@ -36,6 +38,7 @@ import { PlayPhase } from "./PlayPhase.js";
 import { PlayToolbar } from "./PlayToolbar.js";
 import { ScoreOverlay } from "./ScoreOverlay.js";
 import { TopBar } from "./TopBar.js";
+import { TwoRunsPage } from "./TwoRunsPage.js";
 
 /**
  * The way out of this match, and what to say about taking it.
@@ -58,8 +61,6 @@ export interface GameBoardProps {
   readonly devTools: boolean;
   /** Null when this match has no exit of its own to offer. */
   readonly exit: GameExit | null;
-  /** See `PlayPhase`'s own prop of the same name. */
-  readonly matchDetail: boolean;
   readonly peeking: boolean;
   /** See `PlayPhase`'s own prop of the same name. */
   readonly ratings: { readonly mine: number | null; readonly opponent: number | null };
@@ -97,11 +98,9 @@ function playableCards(view: PlayerView, shownPhase: DealPhase): Card[] | null {
 
 function CurrentPhase({
   handOriginRef,
-  matchDetail,
   onDismissTrick,
   onDone,
   onHandsSettled,
-  onShowingStandingChange,
   onStartPlay,
   peeking,
   phase,
@@ -113,14 +112,10 @@ function CurrentPhase({
   walkthrough,
 }: {
   readonly handOriginRef: React.RefObject<DOMRect | null>;
-  /** See `GameBoardProps`. */
-  readonly matchDetail: boolean;
   onDismissTrick(): void;
   readonly onDone: (() => void) | null;
   /** See `PlayPhase`'s own prop of the same name. */
   onHandsSettled(): void;
-  /** See `PlayPhase`'s own prop of the same name. */
-  onShowingStandingChange(showing: boolean): void;
   /** Non-null only while the closed auction — or the deal's last trick — is waiting to be dismissed. */
   readonly onStartPlay: (() => void) | null;
   readonly peeking: boolean;
@@ -177,12 +172,9 @@ function CurrentPhase({
     case "play": {
       return (
         <PlayPhase
-          dealBonus={session.dealBonus}
           format={session.format}
-          matchDetail={matchDetail}
           ratings={ratings}
           thinking={session.thinking}
-          dealScore={score}
           handOriginRef={handOriginRef}
           lastTrick={lastTrick}
           // Null exactly when this deal also finished the rubber — see the
@@ -214,17 +206,14 @@ function CurrentPhase({
           waitingToContinue={session.waitingToContinue}
           onDismissTrick={onDismissTrick}
           onHandsSettled={onHandsSettled}
-          onShowingStandingChange={onShowingStandingChange}
         />
       );
     }
     default: {
       return (
         <DealComplete
-          dealBonus={session.dealBonus}
           format={session.format}
           halfComplete={session.halfComplete}
-          matchDetail={matchDetail}
           matchWinner={session.winner}
           matchComplete={session.matchComplete}
           opponentName={session.opponentName}
@@ -235,7 +224,6 @@ function CurrentPhase({
           score={score}
           standing={standing}
           view={view}
-          vulnerable={vulnerable}
           waitingToContinue={session.waitingToContinue}
           onDone={onDone}
           onNextDeal={nextDeal}
@@ -506,7 +494,6 @@ export function GameBoard({
   density,
   devTools,
   exit,
-  matchDetail,
   onShowSettings,
   peeking,
   ratings,
@@ -521,19 +508,14 @@ export function GameBoard({
   const [showingLastTrick, setShowingLastTrick] = useState(false);
   const [confirmingLeave, setConfirmingLeave] = useState(false);
   const [confirmingClaim, setConfirmingClaim] = useState(false);
-  // Mirrors `PlayPhase`'s own local `showingStanding` — see its doc comment —
-  // so the footer below can stop showing this seat's own thirteen revealed
-  // cards for the same beat `PlayPhase` stops showing the opponent's. The
-  // match pad is cramped between two hands neither is still about; freeing
-  // both is what actually gives it the room the screen has to spare.
-  const [showingStanding, setShowingStanding] = useState(false);
   const { view } = session;
   const { phase, release } = useShownPhase(session, peeking);
   const claimResult = useClaimResult(view);
   const handsSettled = useHandsSettled(view);
   // Every board of this sitting that can be looked at again — see `useBoardReviews`
   // for why the client keeps this rather than the wire carrying it. Empty in every
-  // format but Doop, where the question does not arise.
+  // format but Doop, a mirror and Replay — and the last two open a board only once it
+  // will not come back, which `boardRuns.ts` decides.
   //
   // **Drawn here rather than by the pad that offers it**, because a pad appears in
   // three places — inside the Score overlay, inside `DealComplete`, and inside the
@@ -561,15 +543,13 @@ export function GameBoard({
     reviewedSummary === null || reviewingBoard === null
       ? null
       : (reviewedSummary.results[reviewingBoard] ?? null);
-  // `PlayPhase` unmounts the instant the shown phase leaves "play" — into
-  // `DealComplete` on a match or half finishing, or straight into the next
-  // deal's draw or auction — and an unmount fires none of its own effects, so
-  // nothing else would ever clear this back to false.
-  useEffect(() => {
-    if (phase !== "play") {
-      setShowingStanding(false);
-    }
-  }, [phase]);
+  // A board played twice — a mirror's or a Replay session's — resolved by the same
+  // function the pad's rows ask, so a row that offers a board and a page that
+  // declines it cannot both happen.
+  const twoRunBoard =
+    reviewingBoard === null
+      ? null
+      : twoRunBoardAt(session.format, session.standing, reviewingBoard, view.me);
   // Null until the engine's own phase — not the shown one — is complete, so
   // this is already showing throughout the last-trick hold, the same beat
   // `PlayPhase` is still on screen for. Also null for a claimed finish: see
@@ -597,10 +577,10 @@ export function GameBoard({
    * of its *ranked* boards, so it moves when the **field fetch lands**, which is around
    * or after the reveal. The score still stepped while the player was reading the hands.
    *
-   * So the hold runs through the reveal's first stage and releases when the second
-   * arrives — the stage that draws the pad, which is where these figures are meant to
-   * be read — or when the deal-complete screen is reached, whichever comes first. With
-   * `matchDetail` off there is no second stage and the phase change is what releases it.
+   * So the hold runs until the reveal is on screen — the reveal *is* the pad now, in
+   * every format, which is where these figures are meant to be read. In Doop that means
+   * the placing can move when the board's field arrives, on the screen whose traveller
+   * explains it.
    *
    * Keyed on `revealedHands` so a **passed-out** deal never holds at all: there is no
    * reveal there to wait for, and a passed-out field board is still a result.
@@ -613,20 +593,12 @@ export function GameBoard({
    * pad, `DealComplete` — is reached after the hold has released, so there is never a
    * moment when two surfaces disagree about the score.
    */
-  const holdingStanding = revealedHands !== null && phase === "play" && !showingStanding;
+  const holdingStanding = revealedHands !== null && phase === "play" && !showingRevealedHands;
   const heldStanding = useRef(session.standing);
   if (!holdingStanding) {
     heldStanding.current = session.standing;
   }
   const shownStanding = holdingStanding ? heldStanding.current : session.standing;
-  // The footer's own reading of `showingRevealedHands`: this seat's revealed
-  // thirteen are worth the room right up until a tap asks to see the match
-  // pad instead, at which point they are competing with it for the same
-  // screen rather than explaining anything still on it. `PlayToolbar` and
-  // `OpponentPeek` keep reading `showingRevealedHands` unchanged — a deal
-  // that is over is over for them regardless of which half of the reveal is
-  // currently showing.
-  const footerShowsCards = showingRevealedHands && !showingStanding;
   const playable = playableCards(view, phase);
   // The *shown* phase, not the engine's: `DealComplete` is what carries the
   // "You win the rubber" headline, and it is not on screen until the hold over
@@ -665,6 +637,9 @@ export function GameBoard({
   return (
     <>
       <TopBar
+        ended={
+          settled && phase === "complete" ? `${capitalised(matchNoun(session.format))} complete` : null
+        }
         phase={phase}
         view={view}
         onLeave={
@@ -739,7 +714,6 @@ export function GameBoard({
             answer rather than a way out of something unfinished. */}
         <CurrentPhase
           handOriginRef={handOriginRef}
-          matchDetail={matchDetail}
           peeking={peeking}
           phase={phase}
           ratings={ratings}
@@ -751,7 +725,6 @@ export function GameBoard({
           onDismissTrick={session.dismissTrick}
           onDone={settled && exit !== null ? exit.leave : null}
           onHandsSettled={handsSettled.markSettled}
-          onShowingStandingChange={setShowingStanding}
           onStartPlay={release}
         />
       </main>
@@ -768,27 +741,13 @@ export function GameBoard({
           has been played — so that beat gets a blank placeholder, the same
           height as `Hand`'s own empty state, rather than that text.
 
-          The reveal is the one exception, and needs no change to *when* the
-          footer shows: the shown phase is still "play" for the whole
-          last-trick hold that carries it, exactly like any other trick. Only
-          *what* it shows changes — this seat's own thirteen as they stood at
-          the start of the deal, in the same spot the now-empty `view.hand`
-          would otherwise leave blank. Held back until `handsSettled.settled`
-          on top of `revealedHands` itself, so it does not appear until the
-          last trick has actually cleared away — see `useHandsSettled`. Before
-          that it falls through to the ordinary blank placeholder below,
-          which is already exactly right: the hand is empty either way. */}
-      {phase === "complete" ? null : (
+          **Withheld once the reveal is up** — held until `handsSettled.settled`,
+          so not before the last trick has cleared away. The reveal is the pad,
+          with no hands on it, and the room this held is what that pad scrolls in.
+          It used to show this seat's own thirteen face up there instead. */}
+      {phase === "complete" || showingRevealedHands ? null : (
         <footer className="hand-footer border-t border-white/10 pt-1">
-          {footerShowsCards ? (
-            <Hand
-              cards={revealedHands[view.me]}
-              highlight={null}
-              onPlay={null}
-              playable={null}
-              tapToSelect={tapToSelect}
-            />
-          ) : phase !== "draw" && view.hand.length === 0 ? (
+          {phase !== "draw" && view.hand.length === 0 ? (
             <div style={{ height: HAND_HEIGHT }} />
           ) : (
             <Hand
@@ -844,6 +803,23 @@ export function GameBoard({
           opponentName={session.opponentName}
           result={reviewedBoard}
           reviews={reviews}
+          onBack={closeReview}
+        />
+      )}
+
+      {twoRunBoard === null || reviewingBoard === null ? null : (
+        <TwoRunsPage
+          // Keyed on the board so another one opens on its first run again.
+          key={reviewingBoard}
+          at={reviewingBoard}
+          board={twoRunBoard.runs}
+          me={view.me}
+          names={RUN_NAMES[twoRunBoard.format]}
+          opponentName={session.opponentName}
+          reviews={{
+            first: reviews.kept.get(runReviewKey(twoRunBoard.format, 1, reviewingBoard)) ?? null,
+            second: reviews.kept.get(runReviewKey(twoRunBoard.format, 2, reviewingBoard)) ?? null,
+          }}
           onBack={closeReview}
         />
       )}
@@ -948,4 +924,9 @@ function ReviewedBoard({
       onBack={onBack}
     />
   );
+}
+
+/** "session" to "Session", for a title made from a noun used mid-sentence elsewhere. */
+function capitalised(word: string): string {
+  return word.charAt(0).toUpperCase() + word.slice(1);
 }

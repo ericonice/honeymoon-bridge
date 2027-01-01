@@ -93,18 +93,14 @@ function revealFinishedBoard(kept: boolean): void {
 
   render(
     createElement(PlayPhase, {
-      dealBonus: duplicateScoreFor(state.deal, BOARD.vulnerable)?.bonus ?? 0,
-      dealScore: duplicateScoreFor(state.deal, BOARD.vulnerable)?.deal ?? null,
       format: "field",
       handOriginRef: createRef<DOMRect | null>(),
       lastTrick: view.completedTricks[view.completedTricks.length - 1] ?? null,
-      matchDetail: true,
       onContinue: () => {
         continued += 1;
       },
       onDismissTrick: () => {},
       onHandsSettled: () => {},
-      onShowingStandingChange: () => {},
       opponentName: "Computer",
       opponentWaitingToContinue: false,
       ratings: { mine: null, opponent: null },
@@ -120,12 +116,11 @@ function revealFinishedBoard(kept: boolean): void {
     }),
   );
 
-  // The last trick's hold and sweep, then the reveal's first stage, then the tap that
-  // asks for the pad — which is the stage the button is drawn in.
+  // The last trick's hold and sweep, and the reveal — which in Doop is one screen, the
+  // board's tabs under both hands, so no tap is needed to reach them.
   act(() => {
     vi.advanceTimersByTime(8000);
   });
-  tapTable();
 }
 
 /** `PlayPhase`'s own root, which is the element carrying the tap-to-continue. */

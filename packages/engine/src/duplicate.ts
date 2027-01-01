@@ -244,7 +244,9 @@ export interface StartDuplicateOptions {
  * drawer, the second drawer, both.
  */
 export function vulnerableFor(
-  board: DuplicateBoard,
+  // Only the starter: a client's summary of a board carries that and never the seed,
+  // and a scorepad naming a past run's terms has to be able to ask.
+  board: Pick<DuplicateBoard, "starter">,
   index: number,
   replay: boolean,
 ): Pair<boolean> {
@@ -276,7 +278,7 @@ export function vulnerableFor(
 }
 
 /** Who draws first on a given run of a board. The replay is the mirror image. */
-export function starterFor(board: DuplicateBoard, replay: boolean): PlayerId {
+export function starterFor(board: Pick<DuplicateBoard, "starter">, replay: boolean): PlayerId {
   return replay ? opponentOf(board.starter) : board.starter;
 }
 

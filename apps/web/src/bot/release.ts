@@ -123,7 +123,46 @@ export const BOT_RELEASES: readonly BotRelease[] = [
    * model of v2 rather than of a person. Fitting against recorded human games was
    * tried and there were eleven usable rubbers in the log; see `equity.ts`.
    */
-  { name: "Bobby Orr", tuning: { defendingRuff: RUFF_PER_LEVEL, objective: "equity" }, version: 3 },
+  /**
+   * Prices calls by the chance of taking the rubber rather than by points, and values
+   * a growing hand against the cards that can still appear.
+   *
+   * The objective came first. Measured against v2, everything else held identical:
+   * 631 rubbers to 169, 78.9% ± 1.4, and +237 points a rubber as well. The whole of
+   * that difference is `equity.ts` — v2 credits itself a flat 400 for holding a game,
+   * which is worth about half what a game is really worth and the same number at
+   * every standing. Its equity table is fitted from v2's own self-play, which makes
+   * it an opponent model of v2 rather than of a person.
+   *
+   * **`drawCountsLive` is its second in-place correction, and it was briefly a v4.**
+   * The draw asked "do I hold the ace" in absolute terms, so behind `AH 2H` it priced
+   * the `3H` and the `JH` at the *same* 0.065 tricks, and with the ace, king and queen
+   * of hearts already face up on its own discard pile it valued the master jack at
+   * **0.014** and threw it after them. It also scored AK as 1.5 where `quickTricks`
+   * has said 2 for a finished hand since the beginning. Counting what can still
+   * *beat* a card fixes both, and is worth **+0.078 ± 0.018 double-dummy tricks of
+   * hand quality, 4.3σ**, over 868 recorded Doop streams.
+   *
+   * **It is a correction rather than a version because it is not a different
+   * opponent, which was measured rather than assumed**: 52.2% ± 2.8 over 320 rubbers
+   * (0.8σ) and +1.9 ± 1.7 over 300 corpus boards (1.1σ), the second on a run whose
+   * control arm came in at 49.9% against the 50% it must hit. The bar this file sets
+   * is "results either side are not measuring the same opponent", and by that bar
+   * they are the same opponent. It shipped as v4 Doug Harvey for about a day and was
+   * folded back before anything was recorded against it.
+   *
+   * **The cost of folding is real and is worth naming.** v3 now spans two slightly
+   * different draws across its 910 recorded Doop boards and its rating line, with
+   * nothing in the data saying which. That is the second time v3 has absorbed one,
+   * after `defendingRuff`. It was taken deliberately: a permanent rung for a bot that
+   * measures as equally strong costs more than the blur does, and "not significant"
+   * is not "equal" only to within about ±20 rating points.
+   */
+  {
+    name: "Bobby Orr",
+    tuning: { defendingRuff: RUFF_PER_LEVEL, drawCountsLive: true, objective: "equity" },
+    version: 3,
+  },
 ];
 
 /**

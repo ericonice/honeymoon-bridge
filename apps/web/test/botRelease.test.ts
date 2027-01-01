@@ -63,17 +63,19 @@ const TRANSCRIPTS: Record<number, readonly string[]> = {
   // Re-recorded when v3's equity table was re-fitted under solver card play. The
   // shape of the change is visible in the first and last of these: the old table
   // climbed to 6D and sacrificed in 5C, and this one doubles instead.
+  // **Re-recorded when `drawCountsLive` was folded into v3**, which is why every draw
+  // differs from v2's rather than matching it. The auctions follow the hands: the
+  // first line is the clearest read, where v3 buys 4H unopposed on a hand its previous
+  // draw made it fight for with 4H-5D-5H.
   3: [
-    // **Re-recorded**: v3 competed with 5H here where it used to double 5D. That is
-    // the one call `defendingRuff` changed across all eight deals — see below.
-    "KKSKSSSKSSSSKKKSKSSKSSKKSS | 0:4H 1:5D 0:5H 1:P",
-    "SSSSSSKSSSSKSKKKSKSKSSKKSS | 1:P 0:4H 1:P",
-    "SSKSSSSSSSSSSSSKSKKKSKSSSS | 0:2H 1:3D 0:P",
-    "SSSKKKKKSSSSSKSSSSKKSKKSSS | 1:1NT 0:2H 1:2S 0:3H 1:3S 0:P",
-    "SSSKSSKSSSSSKSSKSSKKKKSSSS | 0:2S 1:3C 0:3S 1:P",
-    "SKSKKSSSSSKSSSKKSSSSKSSSSS | 1:2D 0:2H 1:3D 0:3H 1:P",
-    "KKSSSSSKSKKKSKKSSSSSKSKSSS | 0:1C 1:4S 0:x 1:P",
-    "KKSSKSSSKSSKSKSSSKSKKSKSSS | 1:2C 0:2S 1:3C 0:P",
+    "KKSKSSSKSKSSKSKKKSSKSSKKKS | 0:4H 1:P",
+    "SSSSSSKSSSSKSKKKKKKKKSKKSS | 1:P 0:4H 1:P",
+    "SSKSSSSSSSSSSSSKSKKKSKSKSS | 0:2H 1:3NT 0:P",
+    "SSSKKKKKSSSSSKSSSSKKSKKKSS | 1:1NT 0:2H 1:2S 0:3H 1:3S 0:4H 1:4S 0:P",
+    "SSSKSSKSSSSSKSSKKSKKKKKSSS | 0:1S 1:2C 0:2S 1:3C 0:P",
+    "SKSKKSSSSSKSSSKKSSSSKKSSKS | 1:2D 0:2H 1:3D 0:3H 1:P",
+    "KKSSSSSKSKSKSKKSSSSSKKKSKS | 0:3C 1:3S 0:4C 1:4S 0:5C 1:5S 0:6C 1:x 0:P",
+    "KKSSKSSSKSSKSKSSSKSKKSKKKS | 1:2C 0:2S 1:3C 0:P",
   ],
 };
 
@@ -168,9 +170,21 @@ test("the releases are the ones these transcripts were recorded from", () => {
   expect(releaseFor(3)?.name).toBe("Bobby Orr");
 });
 
-/** The two releases differ, which is the only thing that makes v3 a version. */
-test("the two releases do not bid the same", () => {
+/** Each release differs from the one before, which is the only thing making it one. */
+test("no release plays the same as its predecessor", () => {
   expect(TRANSCRIPTS[2]).not.toEqual(TRANSCRIPTS[3]);
+});
+
+/**
+ * v3 differs from v2 in the **draw** as well as the auction, which it did not before
+ * `drawCountsLive` was folded in. Checked apart from the bidding, because an auction
+ * can differ for either reason — and this half is what `drawCountsLive` being per
+ * release actually buys: v2 keeps the draw it was measured with, which is the whole
+ * point of a superseded release staying playable.
+ */
+test("v2 and v3 draw differently, so a draw change cannot reach them both", () => {
+  const drawsOf = (version: number) => TRANSCRIPTS[version]!.map((line) => line.split(" | ")[0]);
+  expect(drawsOf(3)).not.toEqual(drawsOf(2));
 });
 
 test("a version this build has never heard of has no release rather than throwing", () => {

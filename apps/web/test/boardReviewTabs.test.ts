@@ -77,12 +77,12 @@ describe("a board's two tabs", () => {
 
     expect(screen.getByText("The bidding")).toBeTruthy();
     expect(screen.getByText("The hands")).toBeTruthy();
-    // The auction is what produced the contract, so it is read before the holding
-    // it was made on rather than after it.
+    // The hands before the bidding: an auction's length varies, and above the hands
+    // it moved the cards being compared every time the tab changed. See `PlayedDeal`.
     const order = [...document.querySelectorAll("p")]
       .map((one) => one.textContent ?? "")
       .filter((text) => text === "The bidding" || text === "The hands");
-    expect(order).toEqual(["The bidding", "The hands"]);
+    expect(order).toEqual(["The hands", "The bidding"]);
     // Both thirteens, drawn as cards — twenty-six faces and nothing left out.
     expect(document.querySelectorAll(".card-face")).toHaveLength(26);
     // The traveller is gone rather than scrolled past: no table, and no row of

@@ -10,6 +10,12 @@ export interface TopBarProps {
    */
   readonly phase: DealPhase;
   /**
+   * What the bar says once the whole match is over — "Session complete" — or null
+   * while it runs. "Deal complete" over a screen announcing who won the session named
+   * the smaller of the two things that had just ended.
+   */
+  readonly ended: string | null;
+  /**
    * Gives up the match. Null when there is no way out of this one.
    *
    * Top left, where a phone puts the way back, because leaving is the inverse
@@ -34,7 +40,13 @@ export interface TopBarProps {
  * own deal row instead — see `ContractBar`, where it costs nothing and moves
  * nothing.
  */
-function Headline({ phase }: { readonly phase: DealPhase }): React.JSX.Element {
+function Headline({
+  ended,
+  phase,
+}: {
+  readonly ended: string | null;
+  readonly phase: DealPhase;
+}): React.JSX.Element {
   switch (phase) {
     case "draw": {
       return <>Draw</>;
@@ -46,12 +58,13 @@ function Headline({ phase }: { readonly phase: DealPhase }): React.JSX.Element {
       return <>Play</>;
     }
     default: {
-      return <>Deal complete</>;
+      return <>{ended ?? "Deal complete"}</>;
     }
   }
 }
 
 export function TopBar({
+  ended,
   onLeave,
   onShowSettings,
   onSkipPhase,
@@ -71,7 +84,7 @@ export function TopBar({
         </button>
       )}
       <h1 className="min-w-0 truncate text-base font-semibold text-white">
-        <Headline phase={phase} />
+        <Headline ended={ended} phase={phase} />
       </h1>
       <span className="flex-1" />
 

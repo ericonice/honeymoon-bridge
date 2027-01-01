@@ -15,12 +15,13 @@ afterEach(() => {
 
 /** Every dot on screen, over both seats' tracks. */
 function allDots(): number {
-  return document.querySelectorAll("span.h-1\\.5").length;
+  // Within the tracks: the key under yours draws a dot of each colour too.
+  return document.querySelectorAll("[data-track] span.h-1\\.5").length;
 }
 
 /** How many of them carry `fill`. */
 function dots(fill: string): number {
-  return document.querySelectorAll(`span.${fill.replace("/", "\\/")}`).length;
+  return document.querySelectorAll(`[data-track] span.${fill.replace("/", "\\/")}`).length;
 }
 
 function playDraw(turns: number, take: "first" | "second"): void {
@@ -70,4 +71,28 @@ test("the opponent's spent turns are on their own track, not folded into this se
 
   expect(dots("bg-sky-300")).toBe(1);
   expect(dots("bg-violet-400")).toBe(1);
+});
+
+/**
+ * **The choice is labelled with what tapping does**, naming the card you would keep —
+ * it said "Face up" and "Unseen", which describe what is already visible. And the dot
+ * colours are keyed under your track, since the walkthrough explains them once and
+ * nothing did afterwards.
+ */
+test("the two cards say what taking them does, and the dot colours are keyed", () => {
+  renderBoard({ seat: 0, seed: 7 });
+  settle(4000);
+
+  // The label under each of the two choice cards.
+  const labels = [...document.querySelectorAll("button + span.text-amber-200")]
+    .map((label) => label.textContent ?? "")
+    .filter((text) => text !== "");
+  expect(labels).toHaveLength(2);
+  // "Keep" and the card itself — a rank and a suit — not merely "Keep".
+  expect(labels[0]).toMatch(/^Keep (10|[2-9AKQJ])[♠♥♦♣]$/);
+  expect(labels[1]).toBe("Take unseen");
+
+  const text = document.body.textContent ?? "";
+  expect(text).toContain("kept face up");
+  expect(text).toContain("took unseen");
 });

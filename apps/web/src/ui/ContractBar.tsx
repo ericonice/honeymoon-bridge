@@ -137,10 +137,18 @@ function StandingRow({
   label,
   outOf,
   outOfWord,
+  tone = "plain",
   values,
   view,
 }: {
   readonly label: string;
+  /**
+   * How loud the row is. **"headline"** for the one figure that decides the match —
+   * a mirror's Total, which is what the pair is settled on — drawn large and white the
+   * way a Replay session's IMPs are; **"quiet"** for the rows that only say where it
+   * came from, a mirror's two halves. A rubber's rows are all "plain", as they were.
+   */
+  readonly tone?: "headline" | "plain" | "quiet";
   /**
    * Null for a game that has not been played yet, drawn as dashes.
    *
@@ -176,16 +184,22 @@ function StandingRow({
           ? `${values[player]} of ${outOf}`
           : `${values[player]}/${outOf}`;
 
+  const ink =
+    values === null
+      ? { me: "text-white/25", them: "text-white/25" }
+      : tone === "headline"
+        ? { me: "text-white", them: "text-white/80" }
+        : tone === "quiet"
+          ? { me: "text-white/60", them: "text-white/45" }
+          : { me: "", them: "text-white/60" };
+  const size = tone === "headline" ? "text-lg leading-tight font-semibold" : "";
+
   return (
     <p className="flex items-baseline justify-between gap-2">
-      <span className="text-white/55">{label}</span>
+      <span className={tone === "quiet" ? "text-white/40" : "text-white/55"}>{label}</span>
       <span className="flex gap-2">
-        <span className={`${CELL} ${values === null ? "text-white/25" : ""}`}>
-          {figure(view.me)}
-        </span>
-        <span className={`${CELL} ${values === null ? "text-white/25" : "text-white/60"}`}>
-          {figure(view.opponent)}
-        </span>
+        <span className={`${CELL} ${size} ${ink.me}`}>{figure(view.me)}</span>
+        <span className={`${CELL} ${size} ${ink.them}`}>{figure(view.opponent)}</span>
       </span>
     </p>
   );
@@ -332,6 +346,124 @@ function FieldFigures({ summary }: { readonly summary: FieldSummary }): React.JS
   );
 }
 
+/**
+ * A session's progress as one ring a board, in board order, after the word "Boards":
+ * a faint rim before either run, half the rim drawn bold after one, the whole rim once
+ * both are in and the board is settled.
+ *
+ * **It replaced `Settled 1/4`**, a fraction set in the same faint grey as the labels
+ * around it, which said one thing — boards with both runs in — that had to be read and
+ * worked out. Reported as not jumping out.
+ *
+ * **Chosen from several rounds of mockups**, and the rejected ones are worth naming so
+ * they are not drawn again. Filled circles came first and were liked for the open
+ * ring and the visible half; pairs of bars, numbered squares, a deal track and
+ * two-part rings were all drawn and turned down for them. What was asked for in the end
+ * was the edge alone, never filled — each run bolds its own half of the ring — in the
+ * blue the draw's turn track already uses, which carries no other meaning on this strip
+ * (amber is "your move", green a target reached, red vulnerable). It went to white for
+ * one release and came back: the blue was liked once the glow on the run just played
+ * was gone, which is what had made it read as noisy.
+ *
+ * **Labelled "Boards"**, because four rings on their own do not say what they count,
+ * and the half-drawn state only makes sense once you know a ring is a board played
+ * twice.
+ *
+ * **Nothing marks the run just played**: it glowed for one release and read as a stray
+ * highlight, and the pad's band is where that is shown. **Nor the board on the table**,
+ * which is a rule rather than a gap: in Replay the order is shuffled precisely so that
+ * working out which board you are on is the player's job, and every surface here leaves
+ * it to them.
+ */
+function BoardPips({
+  fill,
+  summary,
+}: {
+  /**
+   * Up to `RING_MAX` a ring, packed close together, shrinking only when there are too
+   * many boards to fit — the ordinary strip. They were spread across the row first and
+   * read as scattered, then grown to the height of the figures beside them, then brought
+   * back down: packed, small and filled is what was picked.
+   */
+  readonly fill: boolean;
+  readonly summary: DuplicateSummary;
+}): React.JSX.Element {
+  const settled = summary.closed;
+  const once = summary.boards.filter((board) => board.played.length === 1).length;
+  return (
+    <span className={`flex items-center gap-2 ${fill ? "min-w-0 flex-1" : "inline-flex"}`}>
+      <span className="text-white/40">Boards</span>
+      <span
+        role="img"
+        aria-label={`${settled} of ${summary.boards.length} boards settled, ${once} played once`}
+        className={`flex items-center ${fill ? "min-w-0 flex-1 gap-1" : "gap-1"}`}
+      >
+        {summary.boards.map((board) => {
+          const runs = Math.min(board.played.length, 2);
+          return (
+            <svg
+              key={board.board}
+              data-pip={["none", "once", "both"][runs]}
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              className={`aspect-square overflow-visible ${fill ? "min-w-0 flex-1" : "w-5"}`}
+              style={fill ? { maxWidth: RING_MAX } : undefined}
+            >
+              {/* **Filled as well as edged**: a settled board is a solid disc, a board played
+                  once has its left half washed in, so the three states differ in shape and
+                  weight at once — chosen from mockups over a softer fill, a fill for settled
+                  boards only, and one that fills from the bottom. */}
+              {runs === 1 ? (
+                <path d="M12 1.5 A10.5 10.5 0 0 0 12 22.5 Z" fill={BOARD_HALF} />
+              ) : runs === 2 ? (
+                <circle cx="12" cy="12" r="10.5" fill={BOARD_INK} />
+              ) : null}
+              <circle cx="12" cy="12" r="10.5" fill="none" stroke="rgb(255 255 255 / 0.35)" strokeWidth="1.5" />
+              {runs === 1 ? (
+                <path d="M12 1.5 A10.5 10.5 0 0 0 12 22.5" fill="none" stroke={BOARD_INK} strokeWidth="3" />
+              ) : runs === 2 ? (
+                <circle cx="12" cy="12" r="10.5" fill="none" stroke={BOARD_INK} strokeWidth="3" />
+              ) : null}
+              {/* The board's own number, matching the pad's rows. Brighter once the board
+                  has a run in, so an untouched board stays as quiet as its rim. */}
+              <text
+                x="12"
+                y="16"
+                textAnchor="middle"
+                fontSize="11"
+                fontWeight="600"
+                fill={
+                  // Dark on the solid disc, where white would sit on light blue.
+                  runs === 0 ? "rgb(255 255 255 / 0.45)" : runs === 2 ? BOARD_NUMBER_ON_FILL : "rgb(255 255 255 / 0.95)"
+                }
+              >
+                {board.board + 1}
+              </text>
+            </svg>
+          );
+        })}
+      </span>
+    </span>
+  );
+}
+
+/** Chosen at the size the 8-board mockup drew them, for every session — see `SessionRows`. */
+const RING_MAX = 22;
+
+/** Sky-300, the draw's turn-track blue, for the bold half and the closed ring — see `BoardPips`. */
+const BOARD_INK = "#7dd3fc";
+
+/** The same blue, washed, for the left half of a board played once. */
+const BOARD_HALF = "rgb(125 211 252 / 0.35)";
+
+/** The strip's own dark navy, for a board's number on its solid disc. */
+const BOARD_NUMBER_ON_FILL = "#0f263f";
+
+/** What the settled figure is in — "IMPs" under IMPs, otherwise points decided so far. */
+function settledLabel(summary: DuplicateSummary): string {
+  return summary.scoring === "imps" ? "IMPs" : "Settled";
+}
+
 function SessionRows({
   summary,
   view,
@@ -347,21 +479,29 @@ function SessionRows({
           total used to lead and is honest arithmetic rather than a standing: a board is
           worth the difference between its two runs, so until a stock comes back this
           seat's figure on it is mostly what the cards were. See `sessionSplit`. */}
-      <p className="flex items-baseline justify-between gap-2 text-white/40">
-        <span>
-          Settled{summary.scoring === "imps" ? " (IMPs)" : ""} {summary.closed}/
-          {summary.boards.length}
-        </span>
-        <span className="font-semibold tabular-nums text-white/90">
-          {signed(split.settled)}
-        </span>
-      </p>
-      {pointsWorthShowing(summary) ? (
-        <p className="flex items-baseline justify-between gap-2 text-white/40">
-          <span>Points</span>
-          <span className="tabular-nums text-white/60">{signed(runningPoints(summary, view))}</span>
-        </p>
-      ) : null}
+      {/* The rings on the left; the figures on the right as a small two-column table.
+          **Labels in one column, numbers right-aligned in the other** — as two
+          right-aligned strings, each label sat wherever its number's width put it, so
+          "IMPs" and "Points" never lined up. **And the settled figure is the headline**:
+          it is the session's result, where Points is a running total that settles
+          nothing, and the two were drawn at the same size in nearly the same grey. */}
+      <div className="flex items-center justify-between gap-3 text-white/40">
+        <BoardPips fill summary={summary} />
+        <div className="grid shrink-0 grid-cols-[auto_auto] items-baseline gap-x-3">
+          <span>{settledLabel(summary)}</span>
+          <span className="text-right text-lg leading-tight font-semibold tabular-nums text-white">
+            {signed(split.settled)}
+          </span>
+          {pointsWorthShowing(summary) ? (
+            <>
+              <span className="text-xs">Points</span>
+              <span className="text-right text-xs tabular-nums text-white/55">
+                {signed(runningPoints(summary, view))}
+              </span>
+            </>
+          ) : null}
+        </div>
+      </div>
     </>
   );
 }
@@ -412,9 +552,9 @@ function SessionFigures({
   return (
     <>
       <span className="whitespace-nowrap">{ORDER_LABEL[summary.schedule]}</span>
+      <BoardPips fill={false} summary={summary} />
       <span className="whitespace-nowrap">
-        Settled{summary.scoring === "imps" ? " (IMPs)" : ""} {summary.closed}/
-        {summary.boards.length}{" "}
+        {settledLabel(summary)}{" "}
         <span className="font-semibold tabular-nums text-white/90">
           {signed(split.settled)}
         </span>
@@ -631,6 +771,9 @@ function StandingLines({
               far. */}
           <StandingRow
             label="Total"
+            // The headline in a mirror, which is settled on it; a rubber's Total stays
+            // as it was.
+            tone={pair === null ? "plain" : "headline"}
             values={pairTotal(pair?.earlier ?? null, totalScore(standing.rubber))}
             view={view}
           />
@@ -642,11 +785,13 @@ function StandingLines({
             <>
               <StandingRow
                 label="1st half"
+                tone="quiet"
                 values={pair.half === 1 ? totalScore(standing.rubber) : pair.earlier}
                 view={view}
               />
               <StandingRow
                 label="2nd half"
+                tone="quiet"
                 values={pair.half === 2 ? totalScore(standing.rubber) : null}
                 view={view}
               />

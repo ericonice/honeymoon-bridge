@@ -9,9 +9,13 @@ import {
 } from "@hb/engine";
 import type { Contract, DealState, Pair, PlayerId, Standing } from "@hb/engine";
 import { DEFAULT_GAME_EQUITY } from "../src/bot/bidValue.js";
+import { RUFF_PER_LEVEL } from "../src/bot/evaluate.js";
+import type { BotTuning } from "../src/bot/heuristicBot.js";
+import type { Objective } from "../src/bot/bidValue.js";
 import { botForLevel } from "../src/bot/build.js";
 import { levelFor } from "../src/bot/difficulty.js";
 import { LATEST_RELEASE } from "../src/bot/release.js";
+import type { BotRelease } from "../src/bot/release.js";
 import { botTuningFor } from "../src/game/botTuning.js";
 import { botActionFor } from "../src/game/botTurn.js";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -72,7 +76,31 @@ function bidSamples(): number | null {
 }
 
 /** The one place the shipped Championship bot is made reproducible. */
-function generatorTuning(): ReturnType<typeof botTuningFor> {
+/**
+ * The bidder that made the corpus on disk, written out rather than looked up.
+ *
+ * It was `releaseFor(CORPUS_VERSION)` until v3 was corrected in place: `drawCountsLive`
+ * changes the draw, a bidder's draw decides its hands, and so reading the registry
+ * would have stopped reconstructing the bot that actually generated these 15,081
+ * entries — silently, with `compare`'s control arm drifting off the 50% it must hit by
+ * construction and every margin beside it quietly wrong.
+ *
+ * **So this is the cost of folding a release back in, paid here.** A literal is not a
+ * perfect preservation either — the bot calls the shared engine, the solver and
+ * `evaluate.ts`'s calibration, so a refit still moves it, which is exactly why
+ * `release.ts` says freezing a tuning does not preserve a release. It is the best
+ * available, and it is honest about what it is: the configuration named, not a version
+ * number that has since changed meaning.
+ *
+ * Replace it when the corpus is regenerated, which is the same moment the old boards
+ * stop being offered.
+ */
+const CORPUS_TUNING: BotTuning = { defendingRuff: RUFF_PER_LEVEL, objective: "equity" };
+const CORPUS_VERSION = 3;
+
+function generatorTuning(
+  release: BotRelease = { name: "the corpus bidder", tuning: CORPUS_TUNING, version: CORPUS_VERSION },
+): ReturnType<typeof botTuningFor> {
   const level = levelFor("championship");
   const tuning = botTuningFor({
     // The shipped defaults, because the corpus has to be set by the computer
@@ -81,7 +109,7 @@ function generatorTuning(): ReturnType<typeof botTuningFor> {
     format: "duplicate",
     gameEquity: DEFAULT_GAME_EQUITY,
     level,
-    release: LATEST_RELEASE,
+    release,
   });
   const samples = bidSamples();
   const searched = samples === null ? tuning : { ...tuning, searchSamples: samples };
@@ -538,6 +566,14 @@ function compare(boards: number): void {
   // erred optimistically on. This is the knob that declines them; see `DOUBLE_MARGIN`.
   const marginArg = process.argv.find((one) => one.startsWith("dmargin="));
   const dmargin = marginArg === undefined ? null : Number(marginArg.slice("dmargin=".length));
+  // **`draw` prices v4's live-card draw, and this is the bench that decides it.**
+  // `bench/rubber.ts` put it at 52.2% ± 2.8 over 320 rubbers — 0.8 standard errors,
+  // nothing — while the same change is +0.078 ± 0.018 double-dummy tricks of hand
+  // quality. A rubber is the wrong instrument for a draw: the deal is most of the
+  // variance and a better hand mostly buys a contract that was going to be bid
+  // anyway. Here the board cancels the deal, so what is left is the hand each
+  // bidder built from the same stock.
+  const draw = process.argv.includes("draw");
   const other = objectiveArg();
   const progress = createProgress(wanted.length, "boards", 10);
   const differences: number[] = [];
@@ -545,8 +581,11 @@ function compare(boards: number): void {
   let theirsTotal = 0;
 
   console.log(
-    `${wanted.length} boards, ${LATEST_RELEASE.name} at Championship\n` +
-      (dmargin !== null
+    `${wanted.length} boards, corpus v${CORPUS_VERSION} at Championship\n` +
+      (draw
+        ? `  A  the bidder that made the corpus, valuing a growing hand against a full deck\n` +
+          `  B  the same bidder, counting only the cards that can still appear\n`
+        : dmargin !== null
         ? `  A  the bidder that made the corpus\n` +
           `  B  the same bidder, doubling only when it wins by ${dmargin}\n`
         : weight !== null
@@ -555,21 +594,24 @@ function compare(boards: number): void {
         : ruff
         ? `  A  the bidder that made the corpus, counting a defensive ace flat\n` +
           `  B  the same bidder discounting it by how high they bid\n`
-        : `  A  the field bidder (duplicate)\n  B  the same bidder pricing in ${other}\n`),
+        : `  A  the corpus bidder, pricing a board in points (duplicate)\n` +
+          `  B  the same bidder pricing in ${other}\n`),
   );
 
   wanted.forEach(([id, board], at) => {
     // A is the bidder that made the corpus: flat own-hand term, shipped weight.
     const mine = placeOf(
       board,
-      dmargin !== null
+      draw || dmargin !== null
         ? generatorTuning()
         : ruff || weight !== null
           ? { ...generatorTuning(), defendingRuff: 0 }
-          : generatorTuning(),
+          : { ...generatorTuning(), objective: "duplicate" as Objective },
     );
     const theirs =
-      dmargin !== null
+      draw
+        ? { ...generatorTuning(), drawCountsLive: true }
+        : dmargin !== null
         ? { ...generatorTuning(), doubleMargin: dmargin }
         : weight !== null
         ? { ...generatorTuning(), theirBidWeight: weight }
@@ -627,10 +669,12 @@ function placeOf(board: CorpusBoard, tuning: ReturnType<typeof botTuningFor>): n
   );
 }
 
-function objectiveArg(): "duplicate" | "equity" | "mirror" | "points" {
+function objectiveArg(): Objective {
   const arg = process.argv.find((one) => one.startsWith("objective="));
   const asked = arg === undefined ? "points" : arg.slice("objective=".length);
-  return asked === "equity" || asked === "mirror" || asked === "duplicate" ? asked : "points";
+  return asked === "equity" || asked === "mirror" || asked === "duplicate" || asked === "field"
+    ? asked
+    : "points";
 }
 
 function standardError(values: readonly number[]): number {

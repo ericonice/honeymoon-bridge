@@ -72,75 +72,34 @@ function scorepadRows(): NodeListOf<Element> {
 }
 
 /**
- * The reveal has two things to say and a tap moves from the first to the
- * second, rather than showing both at once: the just-played hand's own
- * breakdown, then — on a further tap — the rubber's own scorepad, which is
- * the same figure the "Score" button opens in an overlay the rest of the
- * time. Matched on `Scorepad`'s own row class rather than on the contract
- * text, since the deal just played could coincidentally bid the same
- * contract as the seeded one and make the assertion pass for the wrong
- * reason.
+ * **In a rubber the reveal is the scorepad and nothing else.** It used to be two
+ * stages — the hand's own breakdown with both hands face up, then a tap for the
+ * scorepad — and the breakdown said nothing the pad's own row does not, while the
+ * hands are on a board's page for anyone who wants them. Matched on `Scorepad`'s own
+ * row class rather than on the contract text, since the deal just played could bid
+ * the same contract as the seeded one and make the assertion pass for the wrong
+ * reason; and on `data-card-id`, which every rendered card carries, so this counts
+ * real cards rather than trusting a layout class to mean "empty".
  */
-test("a further tap on the reveal swaps the hand's own breakdown for the rubber's scorepad", () => {
+test("the reveal is the rubber's scorepad, with no hands on it", () => {
   renderBoard({ played: [earlierDeal()], seat: ME, seed: 5 });
   driveToComplete();
-
   expect(board.deal.contract).not.toBeNull();
 
-  // The last trick's own hold and sweep, then the reveal — showing the hand's
-  // own breakdown first, with the scorepad nowhere in it yet.
+  // The last trick's own hold and sweep, then the reveal.
   settle(8000);
   expect(document.body.textContent).toContain("Tap to continue");
-  expect(scorepadRows()).toHaveLength(0);
-
-  // A further tap swaps it for the scorepad, without leaving the reveal —
-  // "Tap to continue" is still what a second tap does from here.
-  const table = document.querySelector<HTMLElement>("main div");
-  act(() => {
-    table?.click();
-  });
-  expect(document.body.textContent).toContain("Tap to continue");
-  expect(scorepadRows().length).toBeGreaterThan(0);
+  // The seeded deal and the one just played, both on the pad at once.
+  expect(scorepadRows()).toHaveLength(2);
+  expect(document.querySelectorAll("[data-card-id]")).toHaveLength(0);
+  expect(document.querySelector("footer")).toBeNull();
 });
 
-/**
- * **Both revealed hands make room for the scorepad rather than squeezing it.**
- * Neither the opponent's revealed thirteen in `PlayPhase` nor this seat's own
- * in `GameBoard`'s footer are still what the screen is about once a tap has
- * asked to see the match instead — showing both anyway is what narrowed the
- * pad down to a strip between them. Matched on `data-card-id`, which every
- * rendered card carries, so this counts real cards rather than trusting a
- * layout class to mean "empty".
- */
-test("a further tap that shows the scorepad also clears both revealed hands away", () => {
+/** One screen, so one tap goes on to the next deal. */
+test("a single tap on the reveal goes straight on to the next deal", () => {
   renderBoard({ played: [earlierDeal()], seat: ME, seed: 5 });
   driveToComplete();
   settle(8000);
-
-  // Both hands revealed, thirteen cards apiece, before the second tap.
-  expect(document.querySelectorAll("[data-card-id]")).toHaveLength(26);
-
-  const table = document.querySelector<HTMLElement>("main div");
-  act(() => {
-    table?.click();
-  });
-
-  expect(document.querySelectorAll("[data-card-id]")).toHaveLength(0);
-});
-
-/**
- * **With the setting off, the reveal has only one thing to say, so one tap is
- * enough.** The scorepad never gets staged at all — it stays reachable
- * through the "Score" button, same as ever — and the tap that would otherwise
- * have shown it goes straight on to the next deal instead.
- */
-test("with the match-score setting off, a single tap skips straight past the reveal", () => {
-  renderBoard({ matchDetail: false, played: [earlierDeal()], seat: ME, seed: 5 });
-  driveToComplete();
-  settle(8000);
-
-  expect(document.body.textContent).toContain("Tap to continue");
-  expect(scorepadRows()).toHaveLength(0);
 
   const table = document.querySelector<HTMLElement>("main div");
   act(() => {
@@ -148,8 +107,5 @@ test("with the match-score setting off, a single tap skips straight past the rev
   });
   settle(4000);
 
-  expect(scorepadRows()).toHaveLength(0);
-  // One tap was enough to move the table on to a new deal, rather than
-  // waiting on a second tap that this setting never offers.
   expect(board.deal.phase).not.toBe("complete");
 });

@@ -78,6 +78,14 @@ function text(): string {
 }
 
 /**
+ * The session's progress as the strip draws it: one pip a board, in board order — none,
+ * once or both of its runs in. What `Settled 1/2` used to say as a fraction, and more.
+ */
+function pips(): string[] {
+  return [...document.querySelectorAll("[data-pip]")].map((pip) => pip.getAttribute("data-pip") ?? "");
+}
+
+/**
  * The always-visible score during a session.
  *
  * A rubber's strip has two columns because both sides really do have a running
@@ -110,7 +118,13 @@ describe("the fixed score during a session", () => {
     expect(text()).toContain("+250");
     // The You / opponent header belongs to a two-column standing.
     expect(screen.queryByText("Computer")).toBeNull();
-    expect(text()).not.toContain("Boards");
+    // No count of boards — the "Boards" label in front of the rings is not one, and the
+    // numbers inside the rings are each board's own, so they are left out of the reading.
+    const strip = document.body.cloneNode(true) as HTMLElement;
+    strip.querySelectorAll('[role="img"]').forEach((rings) => {
+      rings.remove();
+    });
+    expect((strip.textContent ?? "").replace(/\s+/g, " ")).not.toMatch(/Boards\s*\d/);
   });
 
   it("shows a negative score as negative rather than as the opponent's", () => {
@@ -199,7 +213,8 @@ describe("the fixed score during a session", () => {
       }),
     });
 
-    expect(text()).toContain("Settled 0/2");
+    expect(pips()).toEqual(["once", "none"]);
+    expect(text()).toContain("Settled");
     expect(text()).not.toContain("still out");
     // The board's own run-1 score is deliberately absent — it is not a standing.
     expect(text()).not.toContain("+420");
@@ -232,7 +247,7 @@ describe("the fixed score during a session", () => {
     // that had simply kept showing the running total. The absence of 340 is what says
     // the settled figure is a different number from the total, and the absence of 90
     // is what says the open board is not being drawn either.
-    expect(text()).toContain("Settled 1/2");
+    expect(pips()).toEqual(["both", "once"]);
     expect(text()).toContain("+250");
     expect(text()).not.toContain("+340");
     expect(text()).not.toContain("+90");
@@ -254,7 +269,8 @@ describe("the fixed score during a session", () => {
       }),
     });
 
-    expect(text()).toContain("Settled (IMPs) 1/1");
+    expect(pips()).toEqual(["both"]);
+    expect(text()).toContain("IMPs");
     // **+6, not +250** — the board's 250-point margin converted. Hardcoded rather than
     // asked of `impsFor`, which is what makes this catch a strip showing raw points:
     // computing the expectation through the same function the component uses would
@@ -287,7 +303,8 @@ describe("the fixed score during a session", () => {
       }),
     });
 
-    expect(text()).toContain("Settled (IMPs) 0/2");
+    expect(pips()).toEqual(["once", "none"]);
+    expect(text()).toContain("IMPs");
     expect(text()).toContain("Points");
     expect(text()).toContain("+420");
   });
@@ -311,8 +328,25 @@ describe("the fixed score during a session", () => {
       }),
     });
 
-    expect(text()).toContain("Settled 1/1");
+    expect(pips()).toEqual(["both"]);
+    expect(text()).toContain("Settled");
     expect(text()).not.toContain("Points");
+  });
+
+  /**
+   * Each ring carries its board's number, so a ring on the strip can be matched to a row
+   * on the pad — "board 3 is the open one". Numbering every board is not naming the one
+   * on the table: nothing marks it.
+   */
+  it("numbers each ring by its board, in board order", () => {
+    show({
+      kind: "duplicate",
+      summary: session({
+        boards: [board(), board({ board: 1 }), board({ board: 2 })],
+      }),
+    });
+    const numbers = [...document.querySelectorAll("[data-pip]")].map((ring) => ring.textContent);
+    expect(numbers).toEqual(["1", "2", "3"]);
   });
 
   it("does not name which board it is", () => {
@@ -320,7 +354,8 @@ describe("the fixed score during a session", () => {
       kind: "duplicate",
       summary: session({ current: { board: 1, replay: true }, dealsPlayed: 2 }),
     });
-    expect(text()).not.toContain("Board");
+    // "Boards" labels the rings; what must never appear is one board named by number.
+    expect(text()).not.toMatch(/Board\s*\d/);
   });
 
   it("leaves a rubber's two columns alone", () => {

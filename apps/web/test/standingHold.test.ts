@@ -52,7 +52,7 @@ function total(): string {
   return /Total([\d–\-]+)/.exec(strip())?.[1] ?? "";
 }
 
-test("the strip holds the score until the pad is on screen", () => {
+test("the strip holds the score until the reveal, which is the pad, is on screen", () => {
   const seat: PlayerId = 0;
   renderBoard({ rubberBefore: nearlyWon(), seat, seed: 7 });
 
@@ -100,16 +100,9 @@ test("the strip holds the score until the pad is on screen", () => {
   expect(board.deal.phase).toBe("complete");
   expect(total()).toBe(before);
 
-  // The reveal lands — and the score still waits, because the pad is a tap away and
-  // that is where these figures are meant to be read. In a Doop session it is also
-  // when the field fetch has had its chance, which is what actually moves a placing.
+  // The reveal lands, and the reveal is the pad — where these figures are meant to be
+  // read — so that is what releases it.
   settle(8000);
-  expect(total()).toBe(before);
-
-  // The tap that brings up the pad is what releases it.
-  act(() => {
-    document.querySelector<HTMLElement>("main div")?.click();
-  });
-  settle(4000);
+  expect(document.body.textContent).toContain("Tap to continue");
   expect(total()).not.toBe(before);
 });

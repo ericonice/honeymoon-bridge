@@ -734,18 +734,41 @@ export class Table extends DurableObject<Env> {
       return;
     }
 
+    const match = await this.#matchAfter(stored, stored.match);
+    // Choosing Doop boards waits on the database, and somebody can leave — or tap
+    // twice — while it does. Saving over that would put them back in their seat.
+    const current = await this.#load();
+    if (current.match !== stored.match) {
+      return;
+    }
+
     await this.#save({
-      ...stored,
+      ...current,
       // A fresh deal has had no achievements applied to it yet, whatever the
       // last one's flag said.
       dealAchievementsApplied: false,
       ready: [false, false],
-      // `nextIn` starts a fresh match when the last one was decided, so whatever was
-      // recorded belongs to a match that is now over.
-      match: nextIn(stored.match, dealSeed()),
+      // A decided match is followed by a fresh one, so whatever was recorded belongs
+      // to a match that is now over.
+      match,
       recorded: false,
     });
     await this.#broadcast();
+  }
+
+  /**
+   * The next deal, or the rematch once a match is decided.
+   *
+   * `nextIn` answers both for every format but one: a finished Doop session has no
+   * successor of its own, since its boards come from the corpus and have to be new to
+   * both seats. So that rematch is chosen the way the first match was — without this,
+   * both players asked for one and the table sat on the finished session.
+   */
+  async #matchAfter(stored: Stored, match: MatchState): Promise<MatchState> {
+    if (match.kind === "field" && summarizeMatch(match).complete) {
+      return (await startingMatch(this.env, stored.seats)) ?? match;
+    }
+    return nextIn(match, dealSeed());
   }
 
   /**

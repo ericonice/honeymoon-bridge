@@ -2,7 +2,6 @@ import { cardId } from "@hb/engine";
 import type {
   Card,
   CompletedTrick,
-  DealScore,
   MatchFormat,
   MatchStanding,
   Pair,
@@ -22,32 +21,13 @@ import type { BoardReviewing } from "../game/boardReview.js";
 import { FieldPad } from "./FieldPad.js";
 import { CARD_WIDTHS, Hand, MINI_MIN_STEP, spreadStep, useRowRoom } from "./Hand.js";
 import { Scorepad } from "./Scorepad.js";
-import { DealResultHeadline } from "./ScoreRows.js";
 import { SeatLabel } from "./SeatLabel.js";
 import { SessionPad } from "./SessionPad.js";
 import { TrickRing, trickRingLabel } from "./TrickRing.js";
 
 export interface PlayPhaseProps {
-  /**
-   * This deal's score, shown alongside `revealedHands` — see
-   * `DealResultHeadline`. Null on anything shorter than a full scored deal,
-   * which is exactly when `revealedHands` is null too.
-   */
-  readonly dealScore: DealScore | null;
-  /** What a duplicate deal paid beyond its tricks. Zero in a rubber. */
-  readonly dealBonus: number;
   /** What is being played — see `Scorepad`'s own prop of the same name. */
   readonly format: MatchFormat;
-  /**
-   * Whether a tap through this hand's own breakdown goes on to show
-   * `standing` at all — see `Settings`' "Show the match score after each
-   * hand". Off collapses the two taps into one: a tap on the headline goes
-   * straight to whatever `onContinue`/`release` would otherwise be the
-   * second tap's to fire, and `showingStanding` never turns true. The pad
-   * stays reachable through the "Score" button either way — this only
-   * decides whether the reveal offers it too.
-   */
-  readonly matchDetail: boolean;
   /**
    * Where the card most recently played by this seat left from, captured by
    * whoever handled the tap — the hand has already lost the DOM node for it
@@ -126,21 +106,8 @@ export interface PlayPhaseProps {
    */
   onHandsSettled?(): void;
   /**
-   * Fires whenever this reveal's own two stages change — see `standing`'s own
-   * doc comment. `GameBoard` uses it to stop showing this seat's own revealed
-   * hand in the footer for the same beat this component stops showing the
-   * opponent's: once a tap has asked to see the match instead of the hand,
-   * neither hand is still what the screen is about, and both were competing
-   * with the pad for the same room.
-   */
-  onShowingStandingChange?(showing: boolean): void;
-  /**
-   * The match or session so far — shown once a further tap asks to see it, in
-   * place of `DealResultHeadline`, which is the same figure the "Score"
-   * button opens in an overlay the rest of the time. Kept off the first tap
-   * on purpose: what just happened to this hand and what it moved in the
-   * match are two different questions, and a player who only wants the first
-   * should not have to read past the second to get to "Tap to continue".
+   * The match or session so far — what the reveal shows once the last trick has
+   * cleared, and the whole of it: see `together`.
    */
   readonly standing: MatchStanding;
   /** Whether to draw the opponent's trick countdown — see `TrickRing`. */
@@ -284,7 +251,13 @@ function OpponentHand({
   if (revealed !== null) {
     return (
       <div ref={rowRef} className="w-full">
-        <Hand cards={revealed} highlight={null} onPlay={null} playable={null} tapToSelect={false} />
+        <Hand
+          cards={revealed}
+          highlight={null}
+          onPlay={null}
+          playable={null}
+          tapToSelect={false}
+        />
       </div>
     );
   }
@@ -367,16 +340,12 @@ function claimStatus(view: PlayerView): string | null {
 }
 
 export function PlayPhase({
-  dealBonus,
-  dealScore,
   format,
   handOriginRef,
   lastTrick,
-  matchDetail,
   onContinue,
   onDismissTrick,
   onHandsSettled,
-  onShowingStandingChange,
   opponentName,
   ratings,
   thinking,
@@ -411,12 +380,6 @@ export function PlayPhase({
   // own sweep has finished clearing it away, so a further tap knows there is
   // nothing left to sweep and reads as leaving the reveal instead.
   const [swept, setSwept] = useState(false);
-  // Only meaningful once the reveal itself is showing: false for the hand's
-  // own breakdown, which is what a tap first arrives on, true once a further
-  // tap has asked to see the match instead. Two things to say, in the order a
-  // player wants them — what just happened, then what it moved — rather than
-  // both landing on the one tap that used to mean "I have seen enough".
-  const [showingStanding, setShowingStanding] = useState(false);
   const sweepTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Whatever this screen mounted showing — mid-deal on a reconnect, same as a
   // fresh one — is not a card that just landed, so the first run only records
@@ -495,8 +458,6 @@ export function PlayPhase({
     // theirs — never something still waiting on a tap of its own.
     setSweeping(false);
     setSwept(false);
-    setShowingStanding(false);
-    onShowingStandingChange?.(false);
 
     const mounting = mountedAt.current === null;
     mountedAt.current = playedCount;
@@ -598,26 +559,10 @@ export function PlayPhase({
 
   // What a tap on the table means: cut the current wait short, whichever wait
   // that is. Before this trick has swept, that is `startSweep`'s to decide,
-  // same as ever. Once it has — only reachable while hands are being
-  // revealed, since every other trick's sweep already left by this point —
-  // the reveal has two things to say when `matchDetail` is on, and a tap
-  // moves from the first to the second: the hand's own breakdown, then what
-  // it moved in the match. With it off there is only the first, so this same
-  // tap is already the one saying this seat has seen enough, which
+  // same as ever. Once it has — only reachable while the deal is over, since
+  // every other trick's sweep already left by this point — the reveal is on
+  // screen, and a tap is the one saying this seat has seen enough, which
   // `onContinue` takes straight into the next deal wherever that is on offer.
-  //
-  // **Staged on the last deal too, and it used not to be.** This was gated on
-  // `onContinue !== null`, which is false *exactly* when the deal also finishes the
-  // match — so the final hand was the one hand of the sitting that skipped the stage
-  // every other hand gets, and went straight from the reveal to the result. Reported
-  // as jumping to the final screen.
-  //
-  // The argument for skipping it was that `DealComplete` shows the standing anyway, so
-  // staging here would be the same figure twice. That is true of a rubber, where both
-  // places draw the same `Scorepad` — and false of a Doop session, where this stage
-  // draws the *board just played* and the final screen draws the whole session. Even
-  // where it does repeat, one tap is what makes the last hand end like the others,
-  // which is what was actually asked for.
   /**
    * **A tap that landed on a control is that control's, not the screen's.**
    *
@@ -638,11 +583,6 @@ export function PlayPhase({
     }
     if (revealedHands !== null && swept) {
       if (waitingToContinue) {
-        return;
-      }
-      if (matchDetail && !showingStanding) {
-        setShowingStanding(true);
-        onShowingStandingChange?.(true);
         return;
       }
       if (onContinue !== null) {
@@ -681,6 +621,29 @@ export function PlayPhase({
   // The same pad `DealComplete` and the "Score" overlay already build — see
   // their own copy of this branch. Computed unconditionally, since it is
   // cheap and only ever rendered once the reveal is actually showing.
+  /**
+   * **The reveal after a deal is one screen: the pad, and no hands.** A rubber's
+   * scorepad, Replay's and a mirror's session, Doop's board just played and its
+   * traveller. A tap goes on.
+   *
+   * It was two stages for a long time — the deal's own breakdown, then a tap for the
+   * pad — with the hands on the first. The breakdown said nothing the pad's row does
+   * not, the hands are on a board's own page for anyone who wants them, and a second
+   * tap every deal was the price of keeping both. In Replay and a mirror that page
+   * opens only once the board's second run is played, so a first play's hands are not
+   * on screen again until the board comes round; that is the rule doing its job.
+   */
+  const together = swept && revealedHands !== null;
+  const latestRow = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!together) {
+      return;
+    }
+    // Opened on the board just played: the run it filled in is the one marked.
+    const marked = latestRow.current?.querySelector('[class*="bg-amber-300/10"]');
+    marked?.scrollIntoView?.({ block: "nearest" });
+  }, [together]);
+
   const pad =
     standing.kind === "field" ? (
       <FieldPad
@@ -691,11 +654,12 @@ export function PlayPhase({
         summary={standing.summary}
       />
     ) : standing.kind === "duplicate" ? (
-      <SessionPad summary={standing.summary} view={view} />
+      <SessionPad onOpenBoard={reviews.open} summary={standing.summary} view={view} />
     ) : (
       <Scorepad
         format={format}
         history={standing.history}
+        onOpenBoard={reviews.open}
         opponentName={opponentName}
         previous={standing.previous}
         previousPoints={standing.previousPoints}
@@ -710,7 +674,12 @@ export function PlayPhase({
       // `overflow-y-auto` matches `DealComplete`'s own root: harmless while the
       // trick table fits on its own, and what lets the pad below the reveal
       // scroll rather than clip once a rubber has run long enough to need it.
-      className="relative flex flex-1 flex-col items-center justify-center gap-3 overflow-y-auto"
+      //
+      // Together, the column itself does not scroll: the pad does, under hands that
+      // stay where they are.
+      className={`relative flex flex-1 flex-col items-center gap-3 ${
+        together ? "overflow-hidden pt-2" : "justify-center overflow-y-auto"
+      }`}
       onClick={handleTap}
     >
       {/* Their side, in the order yours is in — read from the middle of the table
@@ -726,7 +695,7 @@ export function PlayPhase({
           Withheld once a tap has asked to see the match instead: neither hand
           is still what the screen is about, and both were only narrowing the
           room the pad had to show it in. */}
-      {showingStanding ? null : (
+      {together ? null : (
         <>
           <OpponentHand
             count={view.handSizes[view.opponent]}
@@ -783,8 +752,8 @@ export function PlayPhase({
           indefinite-width parent resolves as `auto` per the CSS percentage
           rules, not as "fill the screen". That is what was actually narrowing
           the pad: it was shrinking to its own content's natural width, not to
-          some competing `max-w-sm` elsewhere. `DealResultHeadline`'s fixed
-          column widths hid the same bug here for months.
+          some competing `max-w-sm` elsewhere. The fixed column widths of the
+          breakdown that used to sit here hid the same bug for months.
 
           **`px-5` matches `DealComplete`'s own root**, which carries the same
           padding on everything it shows — headline, half-time panel, pad and
@@ -792,8 +761,12 @@ export function PlayPhase({
           recipe. This band is the only part of `PlayPhase` that needs it: the
           opponent's hand and the trick slots want the full width they have
           always had, and are siblings of this div rather than inside it. */}
-      <div className="flex w-full min-h-10 flex-col items-center justify-center gap-2 px-5">
-        {!swept || revealedHands === null || dealScore === null ? (
+      <div
+        className={`flex w-full flex-col items-center gap-2 px-5 ${
+          together ? "min-h-0 flex-1 pb-3" : "min-h-10 justify-center"
+        }`}
+      >
+        {!together ? (
           claimStatus(view) !== null ? (
             <p className="text-center text-sm text-amber-200/70">{claimStatus(view)}</p>
           ) : instruction(view) !== null ? (
@@ -801,17 +774,9 @@ export function PlayPhase({
           ) : null
         ) : (
           <>
-            {showingStanding ? (
-              pad
-            ) : (
-              <DealResultHeadline
-                bonus={dealBonus}
-                opponentName={opponentName}
-                score={dealScore}
-                view={view}
-                vulnerable={vulnerable}
-              />
-            )}
+            <div ref={latestRow} className="flex min-h-0 w-full flex-1 justify-center overflow-y-auto">
+              {pad}
+            </div>
             <p className="text-center text-sm text-white/50">
               {waitingToContinue ? `Waiting for ${opponentName}…` : "Tap to continue"}
             </p>

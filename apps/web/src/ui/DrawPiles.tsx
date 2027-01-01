@@ -28,11 +28,14 @@ function layersFor(count: number, max: number): number {
  * layering and the count.
  */
 function PileStack({
+  compact = false,
   count,
   dimmed,
   face,
   max,
 }: {
+  /** Drawn at two-thirds size with a lighter count — see `LabelledPile`. */
+  readonly compact?: boolean;
   readonly count: number;
   readonly dimmed: boolean;
   /**
@@ -46,7 +49,10 @@ function PileStack({
   const layers = layersFor(count, max);
   const theme = useTheme();
 
-  return (
+  // Two-thirds of a table card, by scaling the full-size stack rather than redrawing
+  // it: the layering, the count and the theme's puck all come along unchanged, and
+  // the outer box is the scaled size, so a flight aimed at it lands on what is drawn.
+  const stack = (
     <div className={`relative h-24 w-16 ${dimmed ? "opacity-55" : ""}`}>
       {layers === 0 ? (
         <CardSlot size="table" />
@@ -72,7 +78,11 @@ function PileStack({
             // The count on a puck. The number is the information and the spot
             // beneath it is decoration, so the number gets its own ground
             // instead of competing with the ring for the middle of the card.
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-stone-950/85 text-lg font-bold tabular-nums text-white ring-1 ring-white/15">
+            <span
+              className={`flex h-9 w-9 items-center justify-center rounded-full text-lg font-bold tabular-nums text-white ring-1 ring-white/15 ${
+                compact ? "bg-stone-950/60" : "bg-stone-950/85"
+              }`}
+            >
               {count}
             </span>
           ) : (
@@ -86,6 +96,14 @@ function PileStack({
       )}
     </div>
   );
+
+  return compact ? (
+    <div className="relative h-16 w-[2.667rem]">
+      <div className="absolute top-0 left-0 origin-top-left scale-[0.667]">{stack}</div>
+    </div>
+  ) : (
+    stack
+  );
 }
 
 /**
@@ -97,14 +115,21 @@ function PileStack({
  * derivable from the turn track and the opponent's hand row anyway. It reads worse:
  * the count on the card is the thing you actually look at, and at a third the size
  * there is nowhere to print it. §1.3's piles stand.
+ *
+ * **Two-thirds is the size they settled at**, drawn compact with a lighter badge: big
+ * enough to keep the count printed across a card, small enough to stop being the
+ * largest thing on the screen. They had been the largest and highest-contrast thing
+ * there while rarely deciding anything, above the two cards that are the decision.
  */
 function LabelledPile({
+  compact,
   count,
   dimmed,
   label,
   max,
   stackRef,
 }: {
+  readonly compact: boolean;
   readonly count: number;
   readonly dimmed: boolean;
   readonly label: string;
@@ -113,11 +138,11 @@ function LabelledPile({
   readonly stackRef: React.RefObject<HTMLDivElement | null>;
 }): React.JSX.Element {
   return (
-    <div className="flex flex-col items-center gap-2">
+    <div className={`flex flex-col items-center ${compact ? "gap-1" : "gap-2"}`}>
       <div ref={stackRef}>
-        <PileStack count={count} dimmed={dimmed} face={null} max={max} />
+        <PileStack compact={compact} count={count} dimmed={dimmed} face={null} max={max} />
       </div>
-      <p className="text-xs text-white/50">{label}</p>
+      <p className={`text-white/50 ${compact ? "text-[0.65rem]" : "text-xs"}`}>{label}</p>
     </div>
   );
 }
@@ -130,14 +155,18 @@ function LabelledPile({
  * information as the count, more bluntly.
  */
 export function DrawDeck({
+  compact = false,
   remaining,
   stackRef,
 }: {
+  /** See `LabelledPile`. */
+  readonly compact?: boolean;
   readonly remaining: number;
   readonly stackRef: React.RefObject<HTMLDivElement | null>;
 }): React.JSX.Element {
   return (
     <LabelledPile
+      compact={compact}
       count={remaining}
       dimmed={false}
       label="in the deck"
@@ -156,21 +185,24 @@ export function DrawDeck({
  * `stackRef`, so a card thrown away has somewhere to fly to.
  */
 export function DiscardPile({
+  compact = false,
   count,
   label,
   stackRef,
 }: {
+  /** See `LabelledPile`. */
+  readonly compact?: boolean;
   readonly count: number;
   readonly label: string;
   /** Where a flight lands, so it aims at the card and not the label. */
   readonly stackRef: React.RefObject<HTMLDivElement | null>;
 }): React.JSX.Element {
   return (
-    <div className="flex flex-col items-center gap-2">
+    <div className={`flex flex-col items-center ${compact ? "gap-1" : "gap-2"}`}>
       <div ref={stackRef}>
-        <PileStack count={count} dimmed face={null} max={TOTAL_DISCARDS} />
+        <PileStack compact={compact} count={count} dimmed face={null} max={TOTAL_DISCARDS} />
       </div>
-      <p className="text-xs text-white/50">{label}</p>
+      <p className={`text-white/50 ${compact ? "text-[0.65rem]" : "text-xs"}`}>{label}</p>
     </div>
   );
 }

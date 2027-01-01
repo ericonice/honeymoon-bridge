@@ -127,15 +127,43 @@ function passFirstBoardAndMoveOn(): void {
 function playFirstBoardAndMoveOn(): void {
   renderBoard({ fieldBoards: BOARDS, format: "field", seat: ME, seed: 1 });
   playOut();
-  // The last trick's hold and sweep, then the reveal: the hand's own figures, a tap
-  // for the board's traveller, and a tap on to the next board.
+  // The last trick's hold and sweep, then the reveal — both hands and the board's
+  // traveller on one screen — and a tap on to the next board.
   settle(8000);
-  tapTable();
   tapTable();
   settle(4000);
 }
 
 describe("a Doop board on the real screen", () => {
+  /**
+   * The reveal is one screen in Doop, and it is the board page alone: the hands are on
+   * its "deal" tab, so they are not drawn again above it. A tap goes on.
+   */
+  it("reveals the board just played on its own, with the hands a tab away", () => {
+    renderBoard({ fieldBoards: BOARDS, format: "field", seat: ME, seed: 1 });
+    playOut();
+    settle(8000);
+
+    // No hand on the table and none in the footer: the field tab is what shows.
+    expect(document.querySelectorAll(".card-face")).toHaveLength(0);
+    expect(document.querySelector("footer")).toBeNull();
+    expect(screen.getByRole("button", { name: "The field" })).toBeTruthy();
+    expect(screen.queryByText("Contract")).toBeNull();
+
+    // Both hands are on the deal tab — the reason they need not be above it.
+    act(() => {
+      screen.getByRole("button", { name: "The deal" }).click();
+    });
+    expect(document.querySelectorAll(".card-face")).toHaveLength(26);
+    act(() => {
+      screen.getByRole("button", { name: "The field" }).click();
+    });
+
+    tapTable();
+    settle(4000);
+    expect(board.deal.phase).not.toBe("complete");
+  });
+
   it("can be opened again from the score once it has been played", () => {
     playFirstBoardAndMoveOn();
 

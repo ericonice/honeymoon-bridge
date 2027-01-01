@@ -1,5 +1,5 @@
 import { boardPercentageOf, honorsOn, netFor } from "@hb/engine";
-import type { Card, FieldResult, PlayerId } from "@hb/engine";
+import type { Card, Contract, FieldResult, Pair, PlayerId } from "@hb/engine";
 import { useState } from "react";
 import type { BoardReview as Review } from "../game/boardReview.js";
 import { AuctionRecord, ContractLine } from "./AuctionRecord.js";
@@ -139,36 +139,113 @@ export function BoardDetail({
           )}
         </>
       ) : (
-        <>
-          <div>
-            <Caption>The bidding</Caption>
-            <AuctionRecord auction={review.auction} me={me} opponentName={opponentName}>
-              {contract === null ? null : (
-                <ContractLine contract={contract} me={me} opponentName={opponentName} />
-              )}
-            </AuctionRecord>
-          </div>
-
-          <div>
-            <Caption>The hands</Caption>
-            {/* Their row above yours, which is where the two have sat on every
-                screen that draws both — the table's own geometry rather than a
-                choice made again here. */}
-            <p className="pb-1 text-xs text-white/55">{opponentName}</p>
-            <HandRow cards={review.hands[me === 0 ? 1 : 0]} />
-            <p className="pt-3 pb-1 text-xs text-white/55">You</p>
-            <HandRow cards={review.hands[me]} />
-          </div>
-
-          {/* The tricks as a count rather than trick by trick. Thirteen pairs of
-              cards is the expensive half of this screen and the least often wanted:
-              what a board turns on is what was bid and what was held. */}
-          <p className="text-xs text-white/35">
-            {result.tricks[me]} tricks to you, {result.tricks[me === 0 ? 1 : 0]} to {opponentName}.
-          </p>
-        </>
+        <PlayedDeal
+          contract={contract}
+          me={me}
+          opponentName={opponentName}
+          review={review}
+        />
       )}
     </div>
+  );
+}
+
+/**
+ * What was bid and what was held on one deal: the auction above both hands, and the
+ * tricks as a count.
+ *
+ * Its own component because two pages draw it — a Doop board's "deal" tab, and either
+ * run of a board played twice.
+ *
+ * **The hands come first and the bidding after**, which reverses the order this used to
+ * share with the reveal. Read once, top to bottom, an auction is what produced the
+ * contract and belongs above the cards it was made on; but on a page you flip between
+ * runs, an auction one call longer pushed both hands down and the cards being compared
+ * moved under your eye. Hands first keeps them still, the trick count right under them
+ * keeps it beside what took the tricks, and the variable-length box goes last where
+ * growing moves nothing.
+ *
+ * **By position when it is told where North sat**, which is what a board played twice
+ * wants: North on the left of the auction and on top of the hands on both runs, named
+ * for the position with who held it beside, so switching runs keeps the same cards in
+ * the same place. Without it, by player — theirs above yours, which is the table's own
+ * geometry on every screen that draws both.
+ */
+export function PlayedDeal({
+  contract,
+  me,
+  north,
+  opponentName,
+  review,
+}: {
+  readonly contract: Contract | null;
+  readonly me: PlayerId;
+  /** Who held North — the hand that draws first — on this run, or absent. */
+  readonly north?: PlayerId;
+  readonly opponentName: string;
+  readonly review: Review;
+}): React.JSX.Element {
+  const opponent: PlayerId = me === 0 ? 1 : 0;
+  const south: PlayerId = north === 0 ? 1 : 0;
+  const position = (seat: PlayerId): string => (seat === north ? "North" : "South");
+  const who = (seat: PlayerId): string => (seat === me ? "you" : opponentName);
+  const labelOf = (seat: PlayerId): string => `${position(seat)} · ${who(seat)}`;
+  // Top row first: North, or the opponent when the deal is drawn by player.
+  const rows: readonly { readonly name: string; readonly seat: PlayerId }[] =
+    north === undefined
+      ? [
+          { name: opponentName, seat: opponent },
+          { name: "You", seat: me },
+        ]
+      : [
+          { name: labelOf(north), seat: north },
+          { name: labelOf(south), seat: south },
+        ];
+
+  return (
+    <>
+      <div>
+        <Caption>The hands</Caption>
+        {rows.map((row, index) => (
+          <div key={row.seat}>
+            <p className={`${index === 0 ? "" : "pt-3 "}pb-1 text-xs text-white/55`}>{row.name}</p>
+            <HandRow cards={review.hands[row.seat]} />
+          </div>
+        ))}
+      </div>
+
+      {/* The tricks as a count rather than trick by trick. Thirteen pairs of
+          cards is the expensive half of this screen and the least often wanted:
+          what a board turns on is what was bid and what was held. */}
+      <p className="text-xs text-white/35">
+        {north === undefined
+          ? `${review.tricks[me]} tricks to you, ${review.tricks[opponent]} to ${opponentName}.`
+          : `${review.tricks[north]} tricks to North, ${review.tricks[south]} to South.`}
+      </p>
+
+      <div>
+        <Caption>The bidding</Caption>
+        <AuctionRecord
+          auction={review.auction}
+          me={me}
+          opponentName={opponentName}
+          {...(north === undefined
+            ? {}
+            : { seats: { left: north, names: [labelOf(0), labelOf(1)] as Pair<string> } })}
+        >
+          {contract === null ? null : (
+            <ContractLine
+              contract={contract}
+              me={me}
+              opponentName={opponentName}
+              {...(north === undefined
+                ? {}
+                : { names: [position(0), position(1)] as Pair<string> })}
+            />
+          )}
+        </AuctionRecord>
+      </div>
+    </>
   );
 }
 

@@ -10,17 +10,13 @@ import type {
 import { useState } from "react";
 import { matchNoun } from "../game/labels.js";
 import { ratingChange } from "../game/records.js";
-import { Columns, DealResultHeadline, Row } from "./ScoreRows.js";
+import { Columns, Row } from "./ScoreRows.js";
 import { Scorepad } from "./Scorepad.js";
 import type { BoardReviewing } from "../game/boardReview.js";
 import { FieldPad } from "./FieldPad.js";
 import { SessionPad } from "./SessionPad.js";
 
 export interface DealCompleteProps {
-  /** What a duplicate deal paid beyond its tricks. Zero in a rubber. */
-  readonly dealBonus: number;
-  /** See `PlayPhase`'s own prop of the same name. */
-  readonly matchDetail: boolean;
   readonly opponentName: string;
   /** True once the other player has asked to move on and you have not. */
   readonly opponentWaitingToContinue: boolean;
@@ -39,7 +35,6 @@ export interface DealCompleteProps {
   readonly standing: MatchStanding;
   readonly score: DealScore | null;
   readonly view: PlayerView;
-  readonly vulnerable: Pair<boolean>;
   /** True once you have asked to move on and the other player has not. */
   readonly waitingToContinue: boolean;
   /**
@@ -52,9 +47,9 @@ export interface DealCompleteProps {
    * Plays the finished match's boards back, from the other side. Null when there
    * is nothing to return.
    *
-   * Offered beside "New rubber" rather than instead of it, because it is a second
-   * way to carry on rather than a different kind of ending — and quieter than it,
-   * because most of the time another rubber is what somebody wants.
+   * A quiet link under "Done" rather than a button beside it: most of the time a
+   * finished rubber is the end of the sitting, and this is the one screen it can be
+   * offered from.
    */
   readonly onPlaySameBoards: (() => void) | null;
   /** What is being played — the standing cannot say for a two-game match. */
@@ -87,11 +82,9 @@ function pairFigures(
 }
 
 export function DealComplete({
-  dealBonus,
   format,
   halfComplete,
   matchComplete,
-  matchDetail,
   matchWinner,
   onDone,
   onNextDeal,
@@ -104,23 +97,10 @@ export function DealComplete({
   score,
   standing,
   view,
-  vulnerable,
   waitingToContinue,
 }: DealCompleteProps): React.JSX.Element {
-  // Only meaningful on the ordinary finished-deal path below: false for the
-  // hand's own breakdown, true once a tap has asked to see the match instead
-  // — the same two stages `PlayPhase`'s own reveal shows for every deal that
-  // does not reach this screen at all. This path is the one deals that skip
-  // that reveal still take — see `DealResultHeadline`'s own doc comment below
-  // — and showing both stages at once here was the inconsistency: which of
-  // the two ways a deal happened to finish decided whether "detailed
-  // scoring" meant one screen or two.
-  const [showingStanding, setShowingStanding] = useState(false);
   /**
    * The match-end screen has moved on from the board just played to the sitting.
-   *
-   * Its own state rather than `showingStanding`, which belongs to the claimed-finish
-   * path and is about a different pair of stages on a different screen.
    */
   const [showingSession, setShowingSession] = useState(false);
 
@@ -162,11 +142,12 @@ export function DealComplete({
         summary={standing.summary}
       />
     ) : standing.kind === "duplicate" ? (
-      <SessionPad summary={standing.summary} view={view} />
+      <SessionPad onOpenBoard={reviews.open} summary={standing.summary} view={view} />
     ) : (
       <Scorepad
         format={format}
         history={standing.history}
+        onOpenBoard={reviews.open}
         opponentName={opponentName}
         previous={standing.previous}
         previousPoints={standing.previousPoints}
@@ -180,89 +161,108 @@ export function DealComplete({
   /** The first half of a pair is over: a real moment, but not a result. */
   const halfDone = halfComplete;
 
-  // Side by side once there are two ways to carry on, because they are two ways to
-  // carry on rather than a choice and an afterthought — stacked, the second read as a
-  // second-class version of the first. "Done for now" stays apart below: it is the one
-  // that ends the sitting rather than continuing it.
-  const carryOn = onPlaySameBoards !== null && !waitingToContinue;
-
-  const button = (
+  /**
+   * **The end of a match is an ending, so its main button is "Done".** It was "New
+   * session" for a long time, big and white, with "Done for now" a small link under it
+   * — so the natural tap at the end of an hour's play started another hour.
+   *
+   * **Rematch is the second button, and it is offered everywhere.** It was withheld
+   * against the computer for a while, on the argument that Home's Play button is one
+   * tap away; going home to ask for the thing just played again was a trip nobody
+   * wanted. A real button rather than a link so it can be found, outlined rather than
+   * filled so Done stays the natural tap.
+   *
+   * **After a rubber, the same boards back** stays a quiet link: a return match is
+   * started from the rubber it returns and from nowhere else.
+   */
+  const ending = (
     <div className="flex w-full max-w-sm flex-col items-center gap-3">
-      <div className="flex w-full gap-2">
+      {onDone === null ? null : (
         <button
           type="button"
-          className={`min-w-0 flex-1 rounded-xl bg-white px-3 text-stone-900 disabled:bg-white/10 disabled:text-white/60 ${
-            carryOn ? "py-3 text-left" : "px-4 py-4 text-lg font-semibold"
-          }`}
+          className="w-full rounded-xl bg-white px-4 py-4 text-lg font-semibold text-stone-900"
+          onClick={onDone}
+        >
+          Done
+        </button>
+      )}
+
+      {/* With nowhere to go back to, playing again is the only thing left to offer,
+          so it takes the main button's place rather than a link's. */}
+      {onDone === null ? (
+        <button
+          type="button"
+          className="w-full rounded-xl bg-white px-4 py-4 text-lg font-semibold text-stone-900 disabled:bg-white/10 disabled:text-white/60"
           disabled={waitingToContinue}
           onClick={onNextDeal}
         >
-          {carryOn ? (
-            <>
-              <span className="block truncate text-base font-semibold">New {noun}</span>
-              <span className="mt-0.5 block truncate text-xs text-stone-600">fresh deals</span>
-            </>
-          ) : waitingToContinue ? (
-            `Waiting for ${opponentName}…`
-          ) : complete ? (
-            `New ${noun}`
-          ) : halfDone ? (
-            // **Says where you are, not what the mechanic is.** "Same deals back" was
-            // true and described the cards; what a player needs at half time is which
-            // half they are about to play, and the paragraph above already says the
-            // deals come back with the draw swapped. Same words as the strip and the
-            // pad, so the three surfaces agree.
-            "Play 2nd half"
-          ) : (
-            "Next deal"
-          )}
+          {waitingToContinue ? `Waiting for ${opponentName}…` : `New ${noun}`}
         </button>
+      ) : waitingToContinue ? (
+        <p className="text-sm text-white/50">Waiting for {opponentName}…</p>
+      ) : (
+        <button
+          type="button"
+          className="w-full rounded-xl px-4 py-3 font-semibold text-white ring-1 ring-white/30"
+          onClick={onNextDeal}
+        >
+          Rematch
+        </button>
+      )}
 
-        {/* The same cards back, with the draw swapped. Only after a rubber dealt
-            fresh: a session already plays every board twice, and returning a return
-            match is a third run of the same cards. */}
-        {carryOn ? (
+      {/* The other half of "Waiting for X…": a rematch takes both seats. */}
+      {opponentWaitingToContinue ? (
+        <p className="text-xs text-white/50">
+          {opponentName} wants a rematch
+        </p>
+      ) : null}
+
+      {onPlaySameBoards === null || waitingToContinue ? null : (
+        <div className="flex flex-col items-center gap-1">
           <button
             type="button"
-            className="min-w-0 flex-1 rounded-xl border border-white/25 px-3 py-3 text-left"
-            onClick={onPlaySameBoards ?? undefined}
+            className="text-sm text-white/60 underline underline-offset-4"
+            onClick={onPlaySameBoards}
           >
-            <span className="block truncate text-base font-semibold">Same boards</span>
-            <span className="mt-0.5 block truncate text-xs text-white/55">from the other side</span>
+            Same boards back
           </button>
-        ) : null}
-      </div>
+          <p className="max-w-xs text-center text-xs text-white/45">
+            The same deals again, with the draw swapped — you get the cards {opponentName}{" "}
+            was offered.
+          </p>
+        </div>
+      )}
+    </div>
+  );
 
+  /** Between deals and at half time: one way on, since nothing has ended. */
+  const button = complete ? (
+    ending
+  ) : (
+    <div className="flex w-full max-w-sm flex-col items-center gap-3">
+      <button
+        type="button"
+        className="w-full rounded-xl bg-white px-4 py-4 text-lg font-semibold text-stone-900 disabled:bg-white/10 disabled:text-white/60"
+        disabled={waitingToContinue}
+        onClick={onNextDeal}
+      >
+        {waitingToContinue
+          ? `Waiting for ${opponentName}…`
+          : halfDone
+            ? // **Says where you are, not what the mechanic is.** "Same deals back" was
+              // true and described the cards; what a player needs at half time is which
+              // half they are about to play, and the paragraph above already says the
+              // deals come back with the draw swapped. Same words as the strip and the
+              // pad, so the three surfaces agree.
+              "Play 2nd half"
+            : "Next deal"}
+      </button>
       {/* The other half of "Waiting for X…". Moving on takes both, and without
           this a finished deal looks the same whether or not somebody is sitting
           there waiting on you. */}
       {opponentWaitingToContinue ? (
-        <p className="text-xs text-white/50">
-          {complete ? `${opponentName} wants another ${noun}` : `${opponentName} is ready`}
-        </p>
+        <p className="text-xs text-white/50">{opponentName} is ready</p>
       ) : null}
-
-      {/* Said under the pair rather than inside the button that does it, which had no
-          room for a sentence once the two sat side by side. */}
-      {carryOn ? (
-        <p className="text-xs text-white/50">
-          The same deals again, with the draw swapped — you get the cards {opponentName} was
-          offered.
-        </p>
-      ) : null}
-
-      {/* A won match used to offer only another one, which left no way to say
-          that was the last. Nothing is lost by taking it — the match is over
-          and already recorded — so it goes without a confirmation. */}
-      {onDone === null ? null : (
-        <button
-          type="button"
-          className="text-sm text-white/50 underline underline-offset-4"
-          onClick={onDone}
-        >
-          Done for now
-        </button>
-      )}
     </div>
   );
 
@@ -434,54 +434,11 @@ export function DealComplete({
     );
   }
 
-  // Reached only by a claimed finish — a natural one shows this same headline
-  // during the hands reveal and goes straight to the next hand from there,
-  // never reaching this screen at all. A claim never has a reveal to have
-  // shown it in, so this is still this path's to show, and it shows it the
-  // same way that reveal does: the hand's own breakdown first, a further tap
-  // for what it moved in the match — when `matchDetail` is on. Off, there is
-  // no second tap to have: the pad is left out below rather than staged
-  // behind one, and the headline sits with the button instead.
-  if (matchDetail && !showingStanding) {
-    return (
-      <div
-        className="flex flex-1 flex-col items-center justify-center gap-5 overflow-y-auto px-5 py-4"
-        onClick={() => {
-          if (waitingToContinue) {
-            return;
-          }
-          setShowingStanding(true);
-        }}
-      >
-        <DealResultHeadline
-          bonus={dealBonus}
-          opponentName={opponentName}
-          score={score}
-          view={view}
-          vulnerable={vulnerable}
-        />
-        <p className="text-center text-sm text-white/50">
-          {waitingToContinue ? `Waiting for ${opponentName}…` : "Tap to continue"}
-        </p>
-      </div>
-    );
-  }
-
+  // Reached by a claimed finish, which never has a reveal to have shown the pad in, and
+  // by half time. Shown the way the reveal shows it: the pad and the way on, with no
+  // breakdown of the hand first — see `PlayPhase`'s `together`.
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-5 overflow-y-auto px-5 py-4">
-      {/* Only reached directly, with `matchDetail` off — the headline already
-          had its own tap-through screen otherwise, and repeating it here
-          would say the same thing twice. */}
-      {matchDetail ? null : (
-        <DealResultHeadline
-          bonus={dealBonus}
-          opponentName={opponentName}
-          score={score}
-          view={view}
-          vulnerable={vulnerable}
-        />
-      )}
-
       {/* Half time. Said plainly, and deliberately *not* as a verdict: winning the
           first game of a pair decides nothing, and a screen announcing it would teach
           the opposite of how the format is scored. What it does say is the figure that
@@ -500,7 +457,7 @@ export function DealComplete({
         </div>
       ) : null}
 
-      {matchDetail ? pad : null}
+      {pad}
 
       {button}
     </div>

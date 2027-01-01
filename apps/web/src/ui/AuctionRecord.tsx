@@ -1,4 +1,4 @@
-import type { AuctionEntry, Contract, PlayerId } from "@hb/engine";
+import type { AuctionEntry, Contract, Pair, PlayerId } from "@hb/engine";
 import { CallText, ContractText } from "./CardText.js";
 
 export interface AuctionRecordProps {
@@ -7,6 +7,14 @@ export interface AuctionRecordProps {
   readonly children?: React.ReactNode;
   readonly me: PlayerId;
   readonly opponentName: string;
+  /**
+   * The columns by position rather than by player: whose calls go on the left, and
+   * what each seat's column is headed. Absent, the left is yours and is headed "You".
+   *
+   * A board played twice is read by position — see `BoardRun.north` — so its record
+   * puts North on the left on both runs, whoever sat there.
+   */
+  readonly seats?: { readonly left: PlayerId; readonly names: Pair<string> };
 }
 
 /**
@@ -36,15 +44,20 @@ export function AuctionRecord({
   children,
   me,
   opponentName,
+  seats,
 }: AuctionRecordProps): React.JSX.Element {
+  const left = seats?.left ?? me;
+  const right: PlayerId = left === 0 ? 1 : 0;
+  const nameOf = (seat: PlayerId): string =>
+    seats?.names[seat] ?? (seat === me ? "You" : opponentName);
   return (
     <div className="scorecard rounded-xl px-3 py-2">
       <div className="grid grid-cols-2 gap-x-6 text-sm">
-        <p className="pb-1 text-xs text-ink-black/55">You</p>
-        <p className="pb-1 text-xs text-ink-black/55">{opponentName}</p>
+        <p className="pb-1 text-xs text-ink-black/55">{nameOf(left)}</p>
+        <p className="pb-1 text-xs text-ink-black/55">{nameOf(right)}</p>
         {auction.map((entry, index) => (
           // The auction is append-only, so the index is a stable identity.
-          <p key={index} className={entry.by === me ? "col-start-1" : "col-start-2"}>
+          <p key={index} className={entry.by === left ? "col-start-1" : "col-start-2"}>
             <CallText call={entry.call} on="light" />
           </p>
         ))}
@@ -65,16 +78,23 @@ export function AuctionRecord({
 export function ContractLine({
   contract,
   me,
+  names,
   opponentName,
 }: {
   readonly contract: Contract;
   readonly me: PlayerId;
+  /** What to call each seat, where a position says more than a person — "by North". */
+  readonly names?: Pair<string>;
   readonly opponentName: string;
 }): React.JSX.Element {
   return (
     <p className="mt-2 border-t border-ink-black/15 pt-2 text-sm text-ink-black/75">
       <ContractText contract={contract} on="light" />{" "}
-      {contract.declarer === me ? "by you" : `by ${opponentName}`}
+      {names !== undefined
+        ? `by ${names[contract.declarer]}`
+        : contract.declarer === me
+          ? "by you"
+          : `by ${opponentName}`}
     </p>
   );
 }
