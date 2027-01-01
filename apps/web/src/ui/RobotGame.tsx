@@ -199,7 +199,6 @@ function RobotTable({
       // what this browser is about to throw away — which `clearRobotMatch` is
       // what actually makes true. Without it, the warning would be a promise
       // a reload could quietly keep anyway.
-      rematch={false}
       exit={{
         leave: () => {
           clearRobotMatch();

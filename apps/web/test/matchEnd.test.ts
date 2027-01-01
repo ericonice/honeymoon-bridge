@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createElement } from "react";
 import { newRubber } from "@hb/engine";
 import type { PlayerId, PlayerView } from "@hb/engine";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { DealComplete } from "../src/ui/DealComplete.js";
 import { TopBar } from "../src/ui/TopBar.js";
 
@@ -22,8 +22,10 @@ const view = { contract: null, me: ME, opponent: 1, phase: "complete" } as Playe
  */
 function ended(options: {
   readonly onDone: (() => void) | null;
-  readonly rematch: boolean;
+  readonly onNextDeal?: () => void;
+  readonly opponentWaitingToContinue?: boolean;
   readonly sameBoards: boolean;
+  readonly waitingToContinue?: boolean;
 }): void {
   render(
     createElement(DealComplete, {
@@ -32,12 +34,11 @@ function ended(options: {
       matchComplete: true,
       matchWinner: ME,
       onDone: options.onDone,
-      onNextDeal: () => {},
+      onNextDeal: options.onNextDeal ?? (() => {}),
       onPlaySameBoards: options.sameBoards ? () => {} : null,
       opponentName: "Computer",
       opponentRating: 1400,
-      opponentWaitingToContinue: false,
-      rematch: options.rematch,
+      opponentWaitingToContinue: options.opponentWaitingToContinue ?? false,
       repeated: false,
       reviews: { kept: new Map(), open: () => {} },
       score: null,
@@ -49,7 +50,7 @@ function ended(options: {
         rubber: { ...newRubber("rubber"), complete: true },
       },
       view,
-      waitingToContinue: false,
+      waitingToContinue: options.waitingToContinue ?? false,
     }),
   );
 }
@@ -62,29 +63,44 @@ describe("the end of a match", () => {
   /**
    * **An ending's main button is "Done".** It was "New rubber", big and white, with
    * "Done for now" a link under it — so the natural tap at the end of a match started
-   * another. Against the computer there is nothing else: Home's Play button starts the
-   * next one.
+   * another. A rematch is second, and the same whoever is across the table.
    */
-  it("offers only Done against the computer", () => {
-    ended({ onDone: () => {}, rematch: false, sameBoards: false });
-    expect(buttons()).toEqual(["Done"]);
+  it("offers Done, then a rematch", () => {
+    ended({ onDone: () => {}, sameBoards: false });
+    expect(buttons()).toEqual(["Done", "Rematch"]);
   });
 
-  /** At a table, playing again is the one way back to the same person, so it stays. */
-  it("offers to play again at a table, under Done", () => {
-    ended({ onDone: () => {}, rematch: true, sameBoards: false });
-    expect(buttons()).toEqual(["Done", "Play again"]);
+  it("starts the next match from Rematch, and only leaves from Done", () => {
+    const onDone = vi.fn();
+    const onNextDeal = vi.fn();
+    ended({ onDone, onNextDeal, sameBoards: false });
+    fireEvent.click(screen.getByText("Rematch"));
+    expect(onNextDeal).toHaveBeenCalledTimes(1);
+    expect(onDone).not.toHaveBeenCalled();
+  });
+
+  /** A rematch at a table takes both seats, so each half of the wait is said. */
+  it("says it is waiting once you have asked, and can still be left", () => {
+    ended({ onDone: () => {}, sameBoards: false, waitingToContinue: true });
+    expect(buttons()).toEqual(["Done"]);
+    expect(screen.getByText("Waiting for Computer…")).toBeTruthy();
+  });
+
+  it("says when the other player has asked", () => {
+    ended({ onDone: () => {}, opponentWaitingToContinue: true, sameBoards: false });
+    expect(buttons()).toEqual(["Done", "Rematch"]);
+    expect(screen.getByText("Computer wants a rematch")).toBeTruthy();
   });
 
   /** A return match is started from the rubber it returns and from nowhere else. */
-  it("offers the same boards back after a rubber, under Done", () => {
-    ended({ onDone: () => {}, rematch: false, sameBoards: true });
-    expect(buttons()).toEqual(["Done", "Same boards back"]);
+  it("offers the same boards back after a rubber, last", () => {
+    ended({ onDone: () => {}, sameBoards: true });
+    expect(buttons()).toEqual(["Done", "Rematch", "Same boards back"]);
   });
 
   /** With nowhere to go back to, playing again is what is left, and takes the main button. */
   it("makes playing again the main button when there is no way home", () => {
-    ended({ onDone: null, rematch: false, sameBoards: false });
+    ended({ onDone: null, sameBoards: false });
     expect(buttons()).toEqual(["New rubber"]);
   });
 });

@@ -1501,11 +1501,19 @@ stored `hb.matchDetail` key is simply never read again.
 **The end of a match is an ending, so its main button is "Done".** It was "New session", big and
 white, with "Done for now" a link under it — so the natural tap at the end of an hour's play started
 another hour, and the title bar still said "Deal complete" over a screen announcing who won. Home's Play
-button starts another match in one tap, so offering it here again only made the screen a choice. Two
-ways on survive as quiet links because each can only be started from here: **Play again at a table**,
-the one way back to the same person without a fresh invite (`GameBoard`'s `rematch`, true only there),
-and **Same boards back after a rubber**. With no way home at all, playing again takes the main button.
-Half time is not an ending and keeps "Play 2nd half". `test/matchEnd.test.ts` pins each case.
+button starts another match in one tap, so for a while playing again was offered only at a table. **It is
+offered everywhere now, as "Rematch"**, an outlined button under Done: the trip through Home to ask for
+the match just played was one nobody wanted. **Same boards back after a rubber** stays a quiet link. With
+no way home at all, playing again takes the main button. Half time is not an ending and keeps "Play 2nd
+half". `test/matchEnd.test.ts` pins each case.
+
+**A rematch keeps the finished match's settings because `nextIn` reads them off the match**, and the
+computer's release and rung are pinned for the life of the hook — so neither re-reads Settings. Doop is
+the exception both hosts have to handle, since its boards are fetched: the browser remounts, and **files
+the session's result first**, or a tap quicker than the last board's field would resume the finished
+session from storage; the server picks new stocks the way it picked the first (`#matchAfter`), where it
+used to call `nextIn` and leave both players on the finished session. `test/rematch.test.ts` has the
+browser's half.
 
 **A Replay session's progress on the strip is a ring a board, after the word "Boards".** It replaced
 `Settled (IMPs) 1/4`, a fraction in the same faint grey as the labels around it, reported as not

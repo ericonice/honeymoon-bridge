@@ -272,7 +272,6 @@ export function TableGame({
       <GameBoard
         density={density}
         devTools={devTools}
-        rematch={true}
         exit={{
           leave: quit,
           title: "Leave the table?",

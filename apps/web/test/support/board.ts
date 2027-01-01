@@ -196,8 +196,6 @@ function Harness({
     onShowSettings: () => {},
     peeking: false,
     ratings: { mine: null, opponent: null },
-    // As a table does: the harness builds its session the way the network one is.
-    rematch: true,
     session,
     sound,
     tapToSelect,

@@ -62,12 +62,6 @@ export interface GameBoardProps {
   /** Null when this match has no exit of its own to offer. */
   readonly exit: GameExit | null;
   readonly peeking: boolean;
-  /**
-   * Whether the screen ending a match offers to play again — true at a table, where
-   * it is the one way to play the same person again without a fresh invite; false
-   * against the computer, where Home's own Play button is one tap away.
-   */
-  readonly rematch: boolean;
   /** See `PlayPhase`'s own prop of the same name. */
   readonly ratings: { readonly mine: number | null; readonly opponent: number | null };
   readonly session: GameSession;
@@ -111,7 +105,6 @@ function CurrentPhase({
   peeking,
   phase,
   ratings,
-  rematch,
   reviews,
   revealedHands,
   session,
@@ -129,8 +122,6 @@ function CurrentPhase({
   readonly phase: DealPhase;
   /** See `PlayPhase`'s own prop of the same name. */
   readonly ratings: { readonly mine: number | null; readonly opponent: number | null };
-  /** See `GameBoardProps`. */
-  readonly rematch: boolean;
   /** See `PlayPhase`'s own prop of the same name. */
   readonly reviews: BoardReviewing;
   /** See `PlayPhase`'s own prop of the same name. */
@@ -237,7 +228,6 @@ function CurrentPhase({
           onDone={onDone}
           onNextDeal={nextDeal}
           onPlaySameBoards={session.playSameBoards}
-          rematch={rematch}
         />
       );
     }
@@ -507,7 +497,6 @@ export function GameBoard({
   onShowSettings,
   peeking,
   ratings,
-  rematch,
   session,
   sound,
   tapToSelect,
@@ -728,7 +717,6 @@ export function GameBoard({
           peeking={peeking}
           phase={phase}
           ratings={ratings}
-          rematch={rematch}
           reviews={reviews}
           revealedHands={revealedHands}
           trickCount={trickCount}

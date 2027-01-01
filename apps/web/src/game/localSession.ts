@@ -610,27 +610,6 @@ export function useLocalSession(options: LocalSessionOptions = {}): LocalGameSes
     setMatch(returnMatch(match));
   }, [match]);
 
-  const advance = useCallback(() => {
-    // A finished Doop session cannot deal itself another — see `onNewSession`. The
-    // host refetches and remounts, which is what makes the button do what it says.
-    if (summary.format === "field" && summary.complete) {
-      options.onNewSession?.();
-      return;
-    }
-    // A finished session is followed by a fresh set of boards, so what the computer
-    // remembers of the old ones goes. Not housekeeping: a person does not carry a
-    // board across sessions either, and leaving it would make the memory grow for as
-    // long as the tab is open in exchange for records that can never match again.
-    if (summarizeMatch(match).complete) {
-      boardOffers.current.clear();
-    }
-    dealSeed.current = randomSeed();
-    // `randomSeed` is not pure, so the deal is dealt out here rather than
-    // inside an updater React may call more than once. A session ignores the
-    // seed — it already knows every board it is going to play.
-    setMatch(nextIn(match, dealSeed.current));
-  }, [match, options, summary]);
-
   /**
    * Whether every field this session is going to get has been asked for.
    *
@@ -818,17 +797,8 @@ export function useLocalSession(options: LocalSessionOptions = {}): LocalGameSes
   // going missing is the failure `outbox.ts` exists to prevent. A rubber can tie on
   // exactly equal totals as well, and that was silently unrecorded.
   const reported = useRef(initial.reportedAlready);
-  useEffect(() => {
+  const report = (): void => {
     if (!summary.complete || reported.current) {
-      return;
-    }
-    // **A Doop session's verdict is a function of fields that arrive after the last
-    // card.** §1.8a fetches a board's field *after* the deal, so at the instant a
-    // session completes the last board — and sometimes more — is still unranked. The
-    // placing is a mean over *ranked* boards, so reporting here recorded a figure
-    // computed from fewer boards than the screen went on to show: the session could be
-    // stored as a win while the player was told it was level. Reported as exactly that.
-    if (summary.format === "field" && !fieldsSettled.current) {
       return;
     }
     reported.current = true;
@@ -872,7 +842,49 @@ export function useLocalSession(options: LocalSessionOptions = {}): LocalGameSes
         HUMAN,
       );
     }
+  };
+  useEffect(() => {
+    // **A Doop session's verdict is a function of fields that arrive after the last
+    // card.** §1.8a fetches a board's field *after* the deal, so at the instant a
+    // session completes the last board — and sometimes more — is still unranked. The
+    // placing is a mean over *ranked* boards, so reporting here recorded a figure
+    // computed from fewer boards than the screen went on to show: the session could be
+    // stored as a win while the player was told it was level. Reported as exactly that.
+    if (summary.format === "field" && !fieldsSettled.current) {
+      return;
+    }
+    report();
   }, [achievements, fieldsChecked, summary.complete, summary.dealsPlayed, summary.format, summary.winner]);
+
+  /**
+   * The next deal, or — from a finished match — a rematch: fresh cards, and the format,
+   * length, order, scoring and opponent the match just finished was played with.
+   */
+  const advance = useCallback(() => {
+    // A finished Doop session cannot deal itself another — see `onNewSession`. The
+    // host refetches and remounts, which is what makes the button do what it says.
+    if (summary.format === "field" && summary.complete) {
+      // **Reported first, whether or not every field came back.** A tap quicker than
+      // the last board's field arrives before the effect above has filed anything, and
+      // the match is still saved: the remount would resume the finished session rather
+      // than start one. Going on is the player's answer to how long to wait for it.
+      report();
+      options.onNewSession?.();
+      return;
+    }
+    // A finished session is followed by a fresh set of boards, so what the computer
+    // remembers of the old ones goes. Not housekeeping: a person does not carry a
+    // board across sessions either, and leaving it would make the memory grow for as
+    // long as the tab is open in exchange for records that can never match again.
+    if (summarizeMatch(match).complete) {
+      boardOffers.current.clear();
+    }
+    dealSeed.current = randomSeed();
+    // `randomSeed` is not pure, so the deal is dealt out here rather than
+    // inside an updater React may call more than once. A session ignores the
+    // seed — it already knows every board it is going to play.
+    setMatch(nextIn(match, dealSeed.current));
+  }, [match, options, report, summary]);
 
   // A new match is a new thing to report. `nextDeal` starts a fresh rubber once
   // the last was won, which is the only way past a completed one.

@@ -1308,8 +1308,13 @@ that check has already caught one bench handicapping a seat by twelve points of 
   confirmation that guards nothing only teaches people to tap through confirmations.
 - **A won match offers to stop, not only to go again.** It used to offer a new rubber and nothing
   else, so the only ways to say *that was the last one* were the buried exit or closing the tab.
-  Another match stays the weighted choice — with family, one more is usually the point — with
-  **Done for now** beside it, unconfirmed, since the result is already recorded.
+  **Done** is the main button, unconfirmed, since the result is already recorded, with
+  **Rematch** under it.
+
+  **A rematch is the same match with new cards**: the same opponent, format, length, order and
+  scoring as the one just finished, rather than whatever the settings have since been changed to.
+  It is offered in both versions. Against the computer it starts at once, at the same difficulty;
+  at a table it takes both players, and each is told when the other has asked.
 
   **Leaving a finished match is declining a rematch, not abandoning one**, and the other player is
   told so. The seat empties identically either way, so the difference is read from whether the

@@ -52,8 +52,6 @@ export interface DealCompleteProps {
    * offered from.
    */
   readonly onPlaySameBoards: (() => void) | null;
-  /** See `GameBoardProps`: whether the end of a match offers to play again. */
-  readonly rematch: boolean;
   /** What is being played — the standing cannot say for a two-game match. */
   readonly format: MatchFormat;
   /** Whether the *match* is over, as opposed to the half in progress. */
@@ -93,7 +91,6 @@ export function DealComplete({
   onPlaySameBoards,
   opponentName,
   opponentRating,
-  rematch,
   repeated,
   opponentWaitingToContinue,
   reviews,
@@ -167,15 +164,16 @@ export function DealComplete({
   /**
    * **The end of a match is an ending, so its main button is "Done".** It was "New
    * session" for a long time, big and white, with "Done for now" a small link under it
-   * — so the natural tap at the end of an hour's play started another hour. Most games
-   * end a match on its result with a way home, and this one now does: Home's own Play
-   * button starts another in one tap, so offering it here again only made the screen a
-   * choice.
+   * — so the natural tap at the end of an hour's play started another hour.
    *
-   * Two ways to carry on survive, as quiet links, because each can only be reached
-   * from here. **At a table, play again**: it is the one way to play the same person
-   * again without sending a fresh invite. **After a rubber, the same boards back**:
-   * a return match is started from the rubber it returns and from nowhere else.
+   * **Rematch is the second button, and it is offered everywhere.** It was withheld
+   * against the computer for a while, on the argument that Home's Play button is one
+   * tap away; going home to ask for the thing just played again was a trip nobody
+   * wanted. A real button rather than a link so it can be found, outlined rather than
+   * filled so Done stays the natural tap.
+   *
+   * **After a rubber, the same boards back** stays a quiet link: a return match is
+   * started from the rubber it returns and from nowhere else.
    */
   const ending = (
     <div className="flex w-full max-w-sm flex-col items-center gap-3">
@@ -200,24 +198,22 @@ export function DealComplete({
         >
           {waitingToContinue ? `Waiting for ${opponentName}…` : `New ${noun}`}
         </button>
-      ) : rematch ? (
-        waitingToContinue ? (
-          <p className="text-sm text-white/50">Waiting for {opponentName}…</p>
-        ) : (
-          <button
-            type="button"
-            className="text-sm text-white/60 underline underline-offset-4"
-            onClick={onNextDeal}
-          >
-            Play again
-          </button>
-        )
-      ) : null}
+      ) : waitingToContinue ? (
+        <p className="text-sm text-white/50">Waiting for {opponentName}…</p>
+      ) : (
+        <button
+          type="button"
+          className="w-full rounded-xl px-4 py-3 font-semibold text-white ring-1 ring-white/30"
+          onClick={onNextDeal}
+        >
+          Rematch
+        </button>
+      )}
 
-      {/* The other half of "Waiting for X…": playing again takes both seats. */}
+      {/* The other half of "Waiting for X…": a rematch takes both seats. */}
       {opponentWaitingToContinue ? (
         <p className="text-xs text-white/50">
-          {opponentName} wants another {noun}
+          {opponentName} wants a rematch
         </p>
       ) : null}
 
